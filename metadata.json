@@ -1,0 +1,6 @@
+{
+  "name": "جاده ایران",
+  "description": "بازی سه بعدی ماشین‌سواری فارسی با خودروهای ایرانی (پراید، سمند، پژو ۲۰۶، پژو ۴۰۵، ساینا، پژو پارس و دنا) در محیط‌های ایرانی",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

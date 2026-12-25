@@ -1,0 +1,35 @@
+<resources>
+    <string name="app_name">جاده ایران</string>
+    <string name="btn_play">شروع بازی</string>
+    <string name="btn_garage">گاراژ</string>
+    <string name="btn_tracks">مسیرها</string>
+    <string name="btn_records">رکوردها</string>
+    <string name="btn_settings">تنظیمات</string>
+    <string name="btn_resume">ادامه</string>
+    <string name="btn_restart">دوباره</string>
+    <string name="btn_home">صفحه اصلی</string>
+    <string name="btn_buy">خرید</string>
+    <string name="btn_select">انتخاب</string>
+    <string name="btn_selected">انتخاب شده</string>
+    <string name="label_coins">سکه</string>
+    <string name="label_score">امتیاز</string>
+    <string name="label_best">بهترین</string>
+    <string name="label_distance">مسافت</string>
+    <string name="label_speed">سرعت</string>
+    <string name="label_kmh">کیلومتر</string>
+    <string name="label_overtakes">سبقت نزدیک</string>
+    <string name="label_nitro">نیترو</string>
+    <string name="label_paused">توقف</string>
+    <string name="label_game_over">پایان مسابقه</string>
+    <string name="label_time_up">پایان زمان</string>
+    <string name="cd_back">بازگشت</string>
+    <string name="cd_sound_toggle">صدا</string>
+    <string name="cd_pause">توقف بازی</string>
+    <string name="cd_camera">تغییر دوربین</string>
+    <string name="cd_horn">بوق</string>
+    <string name="cd_steer_left">فرمان به چپ</string>
+    <string name="cd_steer_right">فرمان به راست</string>
+    <string name="cd_gas">گاز</string>
+    <string name="cd_brake">ترمز</string>
+    <string name="cd_nitro">نیترو</string>
+</resources>
