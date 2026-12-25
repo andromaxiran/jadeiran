@@ -160,5 +160,46 @@ class ShaderProgram(
                 gl_FragColor = vec4(col, 1.0);
             }
         """
+
+        const val TEX_VERTEX_SHADER = """
+            uniform mat4 uMvpMatrix;
+            uniform mat4 uModelMatrix;
+
+            attribute vec3 aPosition;
+            attribute vec2 aTexCoord;
+
+            varying vec2 vTexCoord;
+            varying vec3 vWorldPos;
+
+            void main() {
+                vec4 worldPos = uModelMatrix * vec4(aPosition, 1.0);
+                vWorldPos = worldPos.xyz;
+                vTexCoord = aTexCoord;
+                gl_Position = uMvpMatrix * vec4(aPosition, 1.0);
+            }
+        """
+
+        const val TEX_FRAGMENT_SHADER = """
+            precision mediump float;
+
+            uniform sampler2D uTexture;
+            uniform vec3 uFogColor;
+            uniform vec3 uCameraPos;
+            uniform float uFogDensity;
+            uniform float uEmissiveBoost;
+
+            varying vec2 vTexCoord;
+            varying vec3 vWorldPos;
+
+            void main() {
+                vec4 tex = texture2D(uTexture, vTexCoord);
+                if (tex.a < 0.1) discard;
+                vec3 col = tex.rgb * uEmissiveBoost;
+                float dist = length(uCameraPos - vWorldPos);
+                float f = clamp(dist * uFogDensity, 0.0, 1.0);
+                float fogFactor = f * f * (3.0 - 2.0 * f) * 0.52;
+                gl_FragColor = vec4(mix(col, uFogColor, fogFactor), tex.a);
+            }
+        """
     }
 }

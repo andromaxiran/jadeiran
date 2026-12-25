@@ -274,6 +274,32 @@ fun SettingsScreen(
                 checked = profile.vibrationEnabled,
                 onToggle = onToggleVibration,
             )
+
+            Spacer(Modifier.height(8.dp))
+            Text("درباره بازی", style = MaterialTheme.typography.titleMedium, color = SaffronGold)
+            Surface(
+                shape = RoundedCornerShape(16.dp),
+                color = AsphaltElevated,
+                border = BorderStroke(1.dp, Firoozeh.copy(alpha = 0.45f)),
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Text(
+                        text = "جاده ایران — نسخه سه‌بعدی",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = TextPrimary,
+                    )
+                    Text(
+                        text = "سازنده: احمد شمسایی",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Firoozeh,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            }
         }
     }
 }

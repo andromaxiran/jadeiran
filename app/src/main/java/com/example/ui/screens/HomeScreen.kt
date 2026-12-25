@@ -129,6 +129,11 @@ fun HomeScreen(
                         style = MaterialTheme.typography.labelMedium,
                         color = SaffronGold,
                     )
+                    Text(
+                        text = "سازنده: احمد شمسایی",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = TextSecondary,
+                    )
                 }
 
                 Row(

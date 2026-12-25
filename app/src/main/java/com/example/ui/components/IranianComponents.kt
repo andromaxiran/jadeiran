@@ -70,8 +70,8 @@ fun GameGLView(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    val renderer = remember(simulation) {
-        GameRenderer(simulation, sceneMode)
+    val renderer = remember(simulation, context) {
+        GameRenderer(simulation, sceneMode, context)
     }
 
     renderer.sceneMode = sceneMode

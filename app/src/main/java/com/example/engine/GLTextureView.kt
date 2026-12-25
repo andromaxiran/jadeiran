@@ -3,6 +3,7 @@ package com.example.engine
 import android.content.Context
 import android.graphics.SurfaceTexture
 import android.opengl.GLSurfaceView
+import android.os.Process
 import android.util.Log
 import android.view.TextureView
 import java.util.concurrent.atomic.AtomicBoolean
@@ -25,6 +26,7 @@ class GLTextureView(
 
     private var renderThread: RenderThread? = null
     private val isPaused = AtomicBoolean(false)
+    private var pendingStart: Runnable? = null
 
     init {
         isOpaque = true
@@ -35,24 +37,31 @@ class GLTextureView(
         isPaused.set(false)
         renderThread?.resumeRendering()
         if (isAvailable && renderThread == null) {
-            surfaceTexture?.let { startThread(it, width, height) }
+            surfaceTexture?.let { scheduleStart(it, width, height) }
         }
     }
 
     fun onPause() {
         isPaused.set(true)
+        cancelPendingStart()
         renderThread?.pauseRendering()
     }
 
     override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
-        startThread(surface, width, height)
+        scheduleStart(surface, width, height)
     }
 
     override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
-        renderThread?.onResize(width, height)
+        val thread = renderThread
+        if (thread != null) {
+            thread.onResize(width, height)
+        } else if (isAvailable && !isPaused.get()) {
+            scheduleStart(surface, width, height)
+        }
     }
 
     override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
+        cancelPendingStart()
         stopThread()
         return true
     }
@@ -60,8 +69,29 @@ class GLTextureView(
     override fun onSurfaceTextureUpdated(surface: SurfaceTexture) = Unit
 
     override fun onDetachedFromWindow() {
+        cancelPendingStart()
         stopThread()
         super.onDetachedFromWindow()
+    }
+
+    private fun scheduleStart(surface: SurfaceTexture, width: Int, height: Int) {
+        cancelPendingStart()
+        // Defer EGL context & shader creation briefly so ViewRootImpl's initial SurfaceSyncGroup completes immediately
+        val task = Runnable {
+            pendingStart = null
+            if (!isPaused.get() && isAvailable && isAttachedToWindow) {
+                startThread(surface, width, height)
+            }
+        }
+        pendingStart = task
+        postDelayed(task, 180L)
+    }
+
+    private fun cancelPendingStart() {
+        pendingStart?.let {
+            removeCallbacks(it)
+            pendingStart = null
+        }
     }
 
     private fun startThread(surface: SurfaceTexture, width: Int, height: Int) {
@@ -122,21 +152,29 @@ class GLTextureView(
                 lock.notifyAll()
             }
             try {
-                join(1200)
+                // Keep UI thread responsive during screen transitions
+                join(120)
             } catch (_: InterruptedException) {
                 currentThread().interrupt()
             }
         }
 
         override fun run() {
+            try {
+                Process.setThreadPriority(Process.THREAD_PRIORITY_DEFAULT + Process.THREAD_PRIORITY_LESS_FAVORABLE)
+            } catch (_: Throwable) {
+            }
+
             if (!initEgl()) {
                 cleanupEgl()
                 return
             }
 
             try {
+                if (shouldExit) return
                 val gl = eglContext.gl as? GL10
                 renderer.onSurfaceCreated(gl, eglConfig)
+                if (shouldExit) return
 
                 while (true) {
                     synchronized(lock) {
@@ -158,6 +196,7 @@ class GLTextureView(
                     }
 
                     renderer.onDrawFrame(gl)
+                    if (shouldExit) break
 
                     val eglInst = egl ?: break
                     if (!eglInst.eglSwapBuffers(eglDisplay, eglSurface)) {
@@ -167,15 +206,13 @@ class GLTextureView(
                         }
                     }
 
-                    // Gentle pacing toward ~60fps without stalling slower software renderers
+                    // Always yield briefly so software GPU/compositor never starves UI SurfaceSyncGroup
                     val elapsedMs = (System.nanoTime() - frameStart) / 1_000_000L
-                    val sleepMs = 16L - elapsedMs
-                    if (sleepMs > 1L) {
-                        try {
-                            sleep(sleepMs)
-                        } catch (_: InterruptedException) {
-                            break
-                        }
+                    val sleepMs = (16L - elapsedMs).coerceAtLeast(4L)
+                    try {
+                        sleep(sleepMs)
+                    } catch (_: InterruptedException) {
+                        break
                     }
                 }
             } catch (t: Throwable) {

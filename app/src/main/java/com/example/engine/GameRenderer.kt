@@ -1,5 +1,6 @@
 package com.example.engine
 
+import android.content.Context
 import android.opengl.GLES20
 import android.opengl.GLSurfaceView
 import android.opengl.Matrix
@@ -12,6 +13,7 @@ import java.nio.FloatBuffer
 import javax.microedition.khronos.egl.EGLConfig
 import javax.microedition.khronos.opengles.GL10
 import kotlin.math.cos
+import kotlin.math.floor
 import kotlin.math.sin
 
 enum class RenderSceneMode {
@@ -22,10 +24,12 @@ enum class RenderSceneMode {
 class GameRenderer(
     private val sim: GameSimulation,
     @Volatile var sceneMode: RenderSceneMode = RenderSceneMode.RACE,
+    private val context: Context? = null,
 ) : GLSurfaceView.Renderer {
 
     private lateinit var litShader: ShaderProgram
     private lateinit var skyShader: ShaderProgram
+    private var texShader: ShaderProgram? = null
 
     // Shader locations
     private var uMvp = 0; private var uModel = 0; private var uNormal = 0
@@ -39,7 +43,13 @@ class GameRenderer(
     private var skyTop = 0; private var skyHorizon = 0; private var skySun = 0
     private var skySunPos = 0; private var skyHorizonY = 0
 
+    private var tMvp = 0; private var tModel = 0; private var tTex = 0
+    private var tFogColor = 0; private var tCamPos = 0; private var tFogDensity = 0
+    private var tEmissive = 0; private var tPos = 0; private var tUv = 0
+
     private lateinit var skyQuad: FloatBuffer
+    private var signTextures: PersianSignRenderer.TextureBank? = null
+    private var pedestrianMeshes: List<PedestrianMeshFactory.PedestrianParts>? = null
 
     // Matrices
     private val projMatrix = FloatArray(16)
@@ -113,6 +123,12 @@ class GameRenderer(
         skySunPos = skyShader.uniform("uSunPos")
         skyHorizonY = skyShader.uniform("uHorizonY")
 
+        // Reset lazily initialized sign shader & textures so showroom startup stays instant
+        texShader = null
+        signTextures?.release()
+        signTextures = null
+        pedestrianMeshes = null
+
         val quadVerts = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
         skyQuad = ByteBuffer.allocateDirect(quadVerts.size * 4)
             .order(ByteOrder.nativeOrder())
@@ -176,6 +192,9 @@ class GameRenderer(
     private fun getNitroCan(): GpuMesh = nitroCanMesh ?: WorldMeshFactory.buildNitroCan().also { nitroCanMesh = it }
     private fun getTurntable(): GpuMesh = turntableMesh ?: WorldMeshFactory.buildTurntable().also { turntableMesh = it }
     private fun getFlame(): GpuMesh = flameMesh ?: WorldMeshFactory.buildNitroFlame().also { flameMesh = it }
+    private fun getPedestrians(): List<PedestrianMeshFactory.PedestrianParts> =
+        pedestrianMeshes ?: PedestrianMeshFactory.outfits.map { PedestrianMeshFactory.buildPedestrian(it) }
+            .also { pedestrianMeshes = it }
 
     private fun getOrBuildPlayerGeo(): CarMeshFactory.CarGeometry {
         val key = if (sceneMode == RenderSceneMode.SHOWROOM) {
@@ -336,14 +355,30 @@ class GameRenderer(
         // Repeating road & side prop segments
         val segLen = WorldMeshFactory.SEGMENT_LEN
         val scroll = sim.roadScrollZ
+        val baseSegIdx = floor((sim.hud.value.distanceMeters / segLen).toDouble()).toInt()
         val rMesh = roadMesh
         val pMesh = propMesh
-        for (i in -1..6) {
+        val peds = WorldMeshFactory.pedestrianPlacements(env)
+        for (i in -1..5) {
             val z = -i * segLen + scroll
             if (rMesh != null) drawMesh(rMesh, 0f, 0f, z, 0f, 0f, 0f, 1f)
             if (pMesh != null) drawMesh(pMesh, 0f, 0f, z, 0f, 0f, 0f, 1f)
             if (i % 3 == 0 && env != IranEnvironment.MARANJAB_DESERT) {
                 drawMesh(getGantry(), 0f, 0f, z, 0f, 0f, 0f, 1f)
+            }
+            // Animated pedestrians walking along both sidewalks
+            if (peds.isNotEmpty() && i <= 3) {
+                val pedList = getPedestrians()
+                for (ped in peds) {
+                    val walkCycle = sim.worldTime * ped.speed * 5.2f + ped.phase
+                    val walkDrift = ((sim.worldTime * ped.speed * 0.85f + ped.phase * 2.1f) % 10f) - 5f
+                    val pz = z + ped.z + walkDrift * ped.dirSign
+                    if (pz < -135f || pz > 16f) continue
+                    val swingDeg = sin(walkCycle) * 28f
+                    val bobY = kotlin.math.abs(sin(walkCycle)) * 0.045f
+                    val yaw = if (ped.dirSign > 0f) 0f else 180f
+                    drawPedestrian(pedList[ped.outfitIndex % pedList.size], ped.x, 0.21f + bobY, pz, yaw, swingDeg)
+                }
             }
         }
 
@@ -390,6 +425,32 @@ class GameRenderer(
                 nitroFlame = sim.nitroActive,
             )
         }
+
+        // Textured crisp Persian road signs, shopfronts, bus stops, and creator billboards
+        val (shader, bank) = ensureSignRenderer()
+        if (shader != null && bank != null) {
+            drawPersianSignsPass(env, camX, camY, camZ, segLen, scroll, baseSegIdx, shader, bank)
+        }
+    }
+
+    private fun ensureSignRenderer(): Pair<ShaderProgram?, PersianSignRenderer.TextureBank?> {
+        val ctx = context ?: return null to null
+        val sh = texShader ?: ShaderProgram(ShaderProgram.TEX_VERTEX_SHADER, ShaderProgram.TEX_FRAGMENT_SHADER).also {
+            tMvp = it.uniform("uMvpMatrix")
+            tModel = it.uniform("uModelMatrix")
+            tTex = it.uniform("uTexture")
+            tFogColor = it.uniform("uFogColor")
+            tCamPos = it.uniform("uCameraPos")
+            tFogDensity = it.uniform("uFogDensity")
+            tEmissive = it.uniform("uEmissiveBoost")
+            tPos = it.attrib("aPosition")
+            tUv = it.attrib("aTexCoord")
+            texShader = it
+        }
+        val bank = signTextures ?: PersianSignRenderer.TextureBank(ctx.applicationContext).also {
+            signTextures = it
+        }
+        return sh to bank
     }
 
     private fun renderShowroomScene() {
@@ -519,6 +580,106 @@ class GameRenderer(
         if (rz != 0f) Matrix.rotateM(modelMatrix, 0, rz, 0f, 0f, 1f)
         if (scale != 1f) Matrix.scaleM(modelMatrix, 0, scale, scale, scale)
         submitMesh(mesh)
+    }
+
+    private fun drawPedestrian(
+        parts: PedestrianMeshFactory.PedestrianParts,
+        x: Float, y: Float, z: Float,
+        yawDeg: Float,
+        swingDeg: Float,
+    ) {
+        // Torso + head
+        drawMesh(parts.bodyMesh, x, y, z, 0f, yawDeg, 0f, 1f)
+        val yawRad = Math.toRadians(yawDeg.toDouble()).toFloat()
+        val cosY = cos(yawRad)
+        val sinY = sin(yawRad)
+        // Left & right legs swinging oppositely around hip pivot (y + 0.86)
+        drawLimb(parts.legMesh, x, y + 0.86f, z, yawDeg, -0.11f, cosY, sinY, swingDeg)
+        drawLimb(parts.legMesh, x, y + 0.86f, z, yawDeg, 0.11f, cosY, sinY, -swingDeg)
+        // Left & right arms swinging oppositely to legs around shoulder pivot (y + 1.36)
+        drawLimb(parts.armMesh, x, y + 1.36f, z, yawDeg, -0.26f, cosY, sinY, -swingDeg * 0.78f)
+        drawLimb(parts.armMesh, x, y + 1.36f, z, yawDeg, 0.26f, cosY, sinY, swingDeg * 0.78f)
+    }
+
+    private fun drawLimb(
+        mesh: GpuMesh,
+        baseX: Float, pivotY: Float, baseZ: Float,
+        yawDeg: Float, sideOffsetX: Float,
+        cosY: Float, sinY: Float,
+        swingXDeg: Float,
+    ) {
+        val lx = baseX + sideOffsetX * cosY
+        val lz = baseZ - sideOffsetX * sinY
+        Matrix.setIdentityM(modelMatrix, 0)
+        Matrix.translateM(modelMatrix, 0, lx, pivotY, lz)
+        Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 1f, 0f)
+        Matrix.rotateM(modelMatrix, 0, swingXDeg, 1f, 0f, 0f)
+        submitMesh(mesh)
+    }
+
+    private fun drawPersianSignsPass(
+        env: IranEnvironment,
+        camX: Float, camY: Float, camZ: Float,
+        segLen: Float, scroll: Float, baseSegIdx: Int,
+        shader: ShaderProgram,
+        bank: PersianSignRenderer.TextureBank,
+    ) {
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        shader.use()
+        val (fr, fg, fb) = hexToRgb(env.fogHex)
+        GLES20.glUniform3f(tFogColor, fr, fg, fb)
+        GLES20.glUniform3f(tCamPos, camX, camY, camZ)
+        GLES20.glUniform1f(tFogDensity, 0.0056f)
+        GLES20.glUniform1f(tEmissive, if (env == IranEnvironment.CHALUS_ROAD) 1.05f else 1.15f)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glUniform1i(tTex, 0)
+        bank.bindQuad(tPos, tUv)
+
+        for (i in -1..4) {
+            val z = -i * segLen + scroll
+            val segId = baseSegIdx + i
+
+            // Overhead highway gantry signs
+            if (i % 3 == 0 && env != IranEnvironment.MARANJAB_DESERT) {
+                val leftSign = if (env == IranEnvironment.CHALUS_ROAD) {
+                    PersianSignRenderer.SignId.GANTRY_CHALUS_LEFT
+                } else {
+                    PersianSignRenderer.SignId.GANTRY_TEHRAN_LEFT
+                }
+                val rightSign = if (env == IranEnvironment.CHALUS_ROAD) {
+                    PersianSignRenderer.SignId.GANTRY_CHALUS_RIGHT
+                } else {
+                    PersianSignRenderer.SignId.GANTRY_TEHRAN_RIGHT
+                }
+                drawSignQuad(bank, leftSign, -3.6f, 7.15f, z + 0.39f, 5.15f, 1.92f)
+                drawSignQuad(bank, rightSign, 3.6f, 7.15f, z + 0.39f, 5.15f, 1.92f)
+            }
+
+            // Sidewalk shops, bus stop, speed limit, and creator billboards
+            for (sp in WorldMeshFactory.signPlacements(env, segId)) {
+                val sz = z + sp.z
+                if (sz < -165f || sz > 12f) continue
+                drawSignQuad(bank, sp.signId, sp.x, sp.y, sz, sp.width, sp.height)
+            }
+        }
+        GLES20.glDisable(GLES20.GL_BLEND)
+    }
+
+    private fun drawSignQuad(
+        bank: PersianSignRenderer.TextureBank,
+        id: PersianSignRenderer.SignId,
+        x: Float, y: Float, z: Float,
+        w: Float, h: Float,
+    ) {
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, bank.getTextureId(id))
+        Matrix.setIdentityM(modelMatrix, 0)
+        Matrix.translateM(modelMatrix, 0, x, y, z)
+        Matrix.scaleM(modelMatrix, 0, w, h, 1f)
+        Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+        GLES20.glUniformMatrix4fv(tMvp, 1, false, mvpMatrix, 0)
+        GLES20.glUniformMatrix4fv(tModel, 1, false, modelMatrix, 0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 6)
     }
 
     private fun submitMesh(mesh: GpuMesh) {

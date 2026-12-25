@@ -22,6 +22,7 @@ import com.example.data.local.PlayerProfileEntity
 import com.example.data.local.RaceRecordEntity
 import com.example.engine.GameSimulation
 import com.example.engine.HudSnapshot
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -84,8 +85,10 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var pendingButtonSteer = 0f
 
     init {
-        viewModelScope.launch {
+        viewModelScope.launch(Dispatchers.IO) {
             repository.ensureSeeded()
+        }
+        viewModelScope.launch {
             profile.collect { p ->
                 sound.enabled = p.soundEnabled
                 if (_currentScreen.value == AppScreen.HOME) {

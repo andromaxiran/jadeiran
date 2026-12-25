@@ -77,6 +77,7 @@ import com.example.engine.GameSimulation
 import com.example.engine.HudSnapshot
 import com.example.engine.RenderSceneMode
 import com.example.ui.RaceSummary
+import com.example.ui.components.AnalogSpeedometer
 import com.example.ui.components.GameGLView
 import com.example.ui.theme.AsphaltDeep
 import com.example.ui.theme.AsphaltElevated
@@ -226,32 +227,17 @@ fun GamePlayScreen(
                     }
                 }
 
-                // Speedometer & Nitro bar strip
+                // Analog Needle Speedometer & Nitro bar strip
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = GlassCard,
-                        border = BorderStroke(1.dp, if (hud.nitroActive) Firoozeh else AsphaltStroke),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        ) {
-                            Icon(Icons.Rounded.Speed, null, tint = if (hud.nitroActive) Firoozeh else SaffronGold, modifier = Modifier.size(18.dp))
-                            Text(
-                                text = hud.speedKmh.toPersianDigits(),
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = if (hud.nitroActive) Firoozeh else TextPrimary,
-                            )
-                            Text("کیلومتر", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        }
-                    }
+                    AnalogSpeedometer(
+                        speedKmh = hud.speedKmh,
+                        nitroActive = hud.nitroActive,
+                        diameter = 114.dp,
+                    )
 
                     // Nitro gauge
                     Surface(
