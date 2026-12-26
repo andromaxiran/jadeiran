@@ -6,9 +6,13 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import androidx.activity.result.ActivityResultRegistry
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.audio.SoundManager
+import com.example.billing.BazaarBillingManager
+import com.example.billing.BillingUiState
+import com.example.billing.CoinPack
 import com.example.data.CameraMode
 import com.example.data.CarCatalog
 import com.example.data.CarSpec
@@ -69,6 +73,15 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     private val _lastRaceSummary = MutableStateFlow<RaceSummary?>(null)
     val lastRaceSummary: StateFlow<RaceSummary?> = _lastRaceSummary.asStateFlow()
+
+    private val billingManager = BazaarBillingManager(application) { coins, title ->
+        addPurchasedCoins(coins, title)
+    }
+    val billingState: StateFlow<BillingUiState> = billingManager.state
+    val coinPacks: List<CoinPack> = billingManager.packs
+
+    private val _showCoinStore = MutableStateFlow(false)
+    val showCoinStore: StateFlow<Boolean> = _showCoinStore.asStateFlow()
 
     val profile: StateFlow<PlayerProfileEntity> = repository.profileFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, PlayerProfileEntity())
@@ -365,7 +378,34 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun openCoinStore() {
+        _showCoinStore.value = true
+        billingManager.ensureConnected()
+    }
+
+    fun closeCoinStore() {
+        _showCoinStore.value = false
+    }
+
+    fun retryBilling() {
+        billingManager.ensureConnected()
+    }
+
+    fun buyCoinPack(registry: ActivityResultRegistry, pack: CoinPack) {
+        billingManager.launchPurchase(registry, pack)
+    }
+
+    private fun addPurchasedCoins(coins: Int, title: String) {
+        if (coins <= 0) return
+        viewModelScope.launch(Dispatchers.IO) {
+            repository.updateProfile { it.copy(coins = it.coins + coins) }
+        }
+        showToast("$title به سکه های شما اضافه شد!")
+        vibrate(60)
+    }
+
     override fun onCleared() {
+        billingManager.release()
         sound.stopEngine()
         super.onCleared()
     }

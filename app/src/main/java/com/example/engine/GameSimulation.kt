@@ -113,6 +113,7 @@ class GameSimulation {
     @Volatile var cameraShake: Float = 0f
     @Volatile var worldTime: Float = 0f
     @Volatile var nitroActive: Boolean = false
+    @Volatile var distanceFloatNow: Float = 0f
 
     private var scoreFloat = 0f
     private var distanceFloat = 0f
@@ -179,6 +180,7 @@ class GameSimulation {
 
         scoreFloat = 0f
         distanceFloat = 0f
+        distanceFloatNow = 0f
         coinsRun = 0
         overtakesRun = 0
         combo = 0
@@ -294,6 +296,7 @@ class GameSimulation {
         val dz = playerSpeedMs * dt
         roadScrollZ = (roadScrollZ + dz) % WorldMeshFactory.SEGMENT_LEN
         distanceFloat += dz
+        distanceFloatNow = distanceFloat
         wheelSpin += dz / 0.34f
 
         // Wrong way bonus (oncoming left lanes in Two-Way mode)

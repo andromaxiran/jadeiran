@@ -63,6 +63,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CameraMode
@@ -163,49 +164,58 @@ fun GamePlayScreen(
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Score + Distance + Timer
+                    // Score + Coins/Timer (weighted so right-side Pause & action buttons NEVER shrink or disappear!)
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = GlassCard,
                         border = BorderStroke(1.dp, AsphaltStroke),
+                        modifier = Modifier.weight(1f, fill = false),
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
-                            Column {
-                                Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                            Column(modifier = Modifier.weight(1f, fill = false)) {
+                                Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
                                 Text(
-                                    text = formatNumberFa(hud.score),
+                                    text = formatCompactFa(hud.score),
                                     style = MaterialTheme.typography.titleMedium,
                                     color = TextPrimary,
                                     fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
                             if (hud.timeLeftSec != null) {
                                 Column {
-                                    Text("زمان", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                    Text("زمان", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
                                     Text(
                                         text = "${hud.timeLeftSec.toPersianDigits()} ث",
                                         style = MaterialTheme.typography.titleMedium,
                                         color = if (hud.timeLeftSec <= 15) BrakeRed else SaffronGold,
                                         fontWeight = FontWeight.ExtraBold,
+                                        maxLines = 1,
+                                        softWrap = false,
                                     )
                                 }
                             } else {
-                                Column {
-                                    Text("سکه", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
+                                Column(modifier = Modifier.weight(1f, fill = false)) {
+                                    Text("سکه", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
                                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
                                         Icon(Icons.Rounded.MonetizationOn, null, tint = SaffronGold, modifier = Modifier.size(14.dp))
                                         Text(
-                                            text = formatNumberFa(hud.coins),
+                                            text = formatCompactFa(hud.coins),
                                             style = MaterialTheme.typography.titleMedium,
                                             color = SaffronGold,
                                             fontWeight = FontWeight.Bold,
+                                            maxLines = 1,
+                                            softWrap = false,
+                                            overflow = TextOverflow.Ellipsis,
                                         )
                                     }
                                 }
@@ -213,8 +223,10 @@ fun GamePlayScreen(
                         }
                     }
 
-                    // Quick Action Buttons (48dp touch targets)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Spacer(Modifier.weight(0.01f))
+
+                    // Quick Action Buttons (guaranteed full 48dp touch targets regardless of score/coin digits!)
+                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         HudIconButton(Icons.Rounded.Videocam, "تغییر دوربین", onCycleCamera, "hud_camera_button")
                         HudIconButton(Icons.Rounded.Campaign, "بوق", onHorn, "hud_horn_button")
                         HudIconButton(
@@ -599,4 +611,10 @@ private fun SummaryRow(label: String, value: String, valueColor: Color) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
         Text(value, style = MaterialTheme.typography.titleMedium, color = valueColor, fontWeight = FontWeight.Bold)
     }
+}
+
+private fun formatCompactFa(value: Int): String = when {
+    value >= 1_000_000 -> "${String.format("%.1f", value / 1_000_000f)}M".toPersianDigits()
+    value >= 100_000 -> "${(value / 1_000).toPersianDigits()}K"
+    else -> formatNumberFa(value)
 }

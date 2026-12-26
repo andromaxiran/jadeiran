@@ -98,6 +98,7 @@ fun GarageScreen(
     onRideHeightChange: (String, Float) -> Unit,
     onUpgrade: (String, String) -> Unit,
     onPlayNow: () -> Unit,
+    onOpenStore: () -> Unit,
 ) {
     val car = CarCatalog.carById(previewCarId)
     val isEquipped = profile.selectedCarId == previewCarId
@@ -158,7 +159,7 @@ fun GarageScreen(
                     style = MaterialTheme.typography.titleLarge,
                     color = TextPrimary,
                 )
-                CoinBadge(coins = profile.coins)
+                CoinBadge(coins = profile.coins, onClick = onOpenStore)
             }
 
             // Car title & Iranian plate bottom overlay

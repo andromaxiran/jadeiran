@@ -49,6 +49,8 @@ class GameRenderer(
 
     private lateinit var skyQuad: FloatBuffer
     private var signTextures: PersianSignRenderer.TextureBank? = null
+    private var shadowTexId: Int = 0
+    private var shadowQuadBuf: FloatBuffer? = null
     private var pedestrianMeshes: List<PedestrianMeshFactory.PedestrianParts>? = null
 
     // Matrices
@@ -127,6 +129,10 @@ class GameRenderer(
         texShader = null
         signTextures?.release()
         signTextures = null
+        if (shadowTexId != 0) {
+            GLES20.glDeleteTextures(1, intArrayOf(shadowTexId), 0)
+            shadowTexId = 0
+        }
         pedestrianMeshes = null
 
         val quadVerts = floatArrayOf(-1f, -1f, 1f, -1f, -1f, 1f, 1f, 1f)
@@ -352,18 +358,19 @@ class GameRenderer(
             }
         }
 
-        // Repeating road & side prop segments
+        // Repeating road & side prop segments (real-time distanceFloatNow eliminates any wrap pop!)
         val segLen = WorldMeshFactory.SEGMENT_LEN
         val scroll = sim.roadScrollZ
-        val baseSegIdx = floor((sim.hud.value.distanceMeters / segLen).toDouble()).toInt()
+        val baseSegIdx = floor((sim.distanceFloatNow / segLen).toDouble()).toInt()
         val rMesh = roadMesh
         val pMesh = propMesh
         val peds = WorldMeshFactory.pedestrianPlacements(env)
         for (i in -1..5) {
             val z = -i * segLen + scroll
+            val worldSegId = baseSegIdx + i
             if (rMesh != null) drawMesh(rMesh, 0f, 0f, z, 0f, 0f, 0f, 1f)
             if (pMesh != null) drawMesh(pMesh, 0f, 0f, z, 0f, 0f, 0f, 1f)
-            if (i % 3 == 0 && env != IranEnvironment.MARANJAB_DESERT) {
+            if (env != IranEnvironment.MARANJAB_DESERT && (((worldSegId % 3) + 3) % 3 == 0)) {
                 drawMesh(getGantry(), 0f, 0f, z, 0f, 0f, 0f, 1f)
             }
             // Animated pedestrians walking along both sidewalks
@@ -426,6 +433,12 @@ class GameRenderer(
             )
         }
 
+        // Draw soft dark radial oval contact shadows (immune to bright desert sunlight & specular!)
+        val shadowShader = ensureTexShaderOnly()
+        if (shadowShader != null) {
+            drawRaceShadowsPass(env, camX, camY, camZ, shadowShader)
+        }
+
         // Textured crisp Persian road signs, shopfronts, bus stops, and creator billboards
         val (shader, bank) = ensureSignRenderer()
         if (shader != null && bank != null) {
@@ -433,9 +446,8 @@ class GameRenderer(
         }
     }
 
-    private fun ensureSignRenderer(): Pair<ShaderProgram?, PersianSignRenderer.TextureBank?> {
-        val ctx = context ?: return null to null
-        val sh = texShader ?: ShaderProgram(ShaderProgram.TEX_VERTEX_SHADER, ShaderProgram.TEX_FRAGMENT_SHADER).also {
+    private fun ensureTexShaderOnly(): ShaderProgram? {
+        return texShader ?: ShaderProgram(ShaderProgram.TEX_VERTEX_SHADER, ShaderProgram.TEX_FRAGMENT_SHADER).also {
             tMvp = it.uniform("uMvpMatrix")
             tModel = it.uniform("uModelMatrix")
             tTex = it.uniform("uTexture")
@@ -447,6 +459,54 @@ class GameRenderer(
             tUv = it.attrib("aTexCoord")
             texShader = it
         }
+    }
+
+    private fun ensureShadowTexture(): Int {
+        if (shadowTexId != 0) return shadowTexId
+        val w = 128; val h = 128
+        val bmp = android.graphics.Bitmap.createBitmap(w, h, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(bmp)
+        val paint = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG)
+        paint.shader = android.graphics.RadialGradient(
+            w * 0.5f, h * 0.5f, w * 0.49f,
+            intArrayOf(0xD804060A.toInt(), 0xB006080E.toInt(), 0x45080B12.toInt(), 0x00000000),
+            floatArrayOf(0.0f, 0.52f, 0.80f, 1.0f),
+            android.graphics.Shader.TileMode.CLAMP,
+        )
+        canvas.drawOval(android.graphics.RectF(4f, 4f, w - 4f, h - 4f), paint)
+        val ids = IntArray(1)
+        GLES20.glGenTextures(1, ids, 0)
+        shadowTexId = ids[0]
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, shadowTexId)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
+        GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
+        android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bmp, 0)
+        bmp.recycle()
+
+        // Horizontal XZ plane quad facing +Y (outward CCW normal (0, 1, 0))
+        val verts = floatArrayOf(
+            -0.5f, 0f,  0.5f, 0f, 1f,
+             0.5f, 0f,  0.5f, 1f, 1f,
+             0.5f, 0f, -0.5f, 1f, 0f,
+            -0.5f, 0f,  0.5f, 0f, 1f,
+             0.5f, 0f, -0.5f, 1f, 0f,
+            -0.5f, 0f, -0.5f, 0f, 0f,
+        )
+        shadowQuadBuf = ByteBuffer.allocateDirect(verts.size * 4)
+            .order(ByteOrder.nativeOrder())
+            .asFloatBuffer()
+            .apply {
+                put(verts)
+                position(0)
+            }
+        return shadowTexId
+    }
+
+    private fun ensureSignRenderer(): Pair<ShaderProgram?, PersianSignRenderer.TextureBank?> {
+        val ctx = context ?: return null to null
+        val sh = ensureTexShaderOnly()
         val bank = signTextures ?: PersianSignRenderer.TextureBank(ctx.applicationContext).also {
             signTextures = it
         }
@@ -505,6 +565,34 @@ class GameRenderer(
             braking = false,
             nitroFlame = false,
         )
+        // Soft grounded contact shadow underneath showroom car
+        val sh = ensureTexShaderOnly()
+        if (sh != null) {
+            val tid = ensureShadowTexture()
+            val qBuf = shadowQuadBuf
+            if (qBuf != null) {
+                GLES20.glEnable(GLES20.GL_BLEND)
+                GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+                GLES20.glDepthMask(false)
+                sh.use()
+                GLES20.glUniform3f(tFogColor, 0f, 0f, 0f)
+                GLES20.glUniform3f(tCamPos, camX, camY, camZ)
+                GLES20.glUniform1f(tFogDensity, 0f)
+                GLES20.glUniform1f(tEmissive, 1f)
+                GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tid)
+                GLES20.glUniform1i(tTex, 0)
+                qBuf.position(0)
+                GLES20.glVertexAttribPointer(tPos, 3, GLES20.GL_FLOAT, false, 20, qBuf)
+                GLES20.glEnableVertexAttribArray(tPos)
+                qBuf.position(3)
+                GLES20.glVertexAttribPointer(tUv, 2, GLES20.GL_FLOAT, false, 20, qBuf)
+                GLES20.glEnableVertexAttribArray(tUv)
+                drawShadowOval(0f, 0.015f, 0f, showroomYawDeg, 2.55f, 5.15f)
+                GLES20.glDepthMask(true)
+                GLES20.glDisable(GLES20.GL_BLEND)
+            }
+        }
     }
 
     private fun drawCar(
@@ -516,9 +604,6 @@ class GameRenderer(
         braking: Boolean,
         nitroFlame: Boolean,
     ) {
-        // Ground shadow
-        drawMesh(geo.shadowMesh, x, y, z, 0f, yawDeg, 0f, 1f)
-
         // Wheels (fixed vertically on ground, spin around X)
         val spinDeg = Math.toDegrees(wheelSpinRad.toDouble()).toFloat()
         val yawRad = Math.toRadians(yawDeg.toDouble()).toFloat()
@@ -617,6 +702,60 @@ class GameRenderer(
         submitMesh(mesh)
     }
 
+    private fun drawRaceShadowsPass(
+        env: IranEnvironment,
+        camX: Float, camY: Float, camZ: Float,
+        shader: ShaderProgram,
+    ) {
+        val tid = ensureShadowTexture()
+        val qBuf = shadowQuadBuf ?: return
+        GLES20.glEnable(GLES20.GL_BLEND)
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+        GLES20.glDepthMask(false)
+        shader.use()
+        val (fr, fg, fb) = hexToRgb(env.fogHex)
+        GLES20.glUniform3f(tFogColor, fr * 0.25f, fg * 0.25f, fb * 0.25f)
+        GLES20.glUniform3f(tCamPos, camX, camY, camZ)
+        GLES20.glUniform1f(tFogDensity, 0.0020f)
+        GLES20.glUniform1f(tEmissive, 1.0f)
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, tid)
+        GLES20.glUniform1i(tTex, 0)
+        qBuf.position(0)
+        GLES20.glVertexAttribPointer(tPos, 3, GLES20.GL_FLOAT, false, 20, qBuf)
+        GLES20.glEnableVertexAttribArray(tPos)
+        qBuf.position(3)
+        GLES20.glVertexAttribPointer(tUv, 2, GLES20.GL_FLOAT, false, 20, qBuf)
+        GLES20.glEnableVertexAttribArray(tUv)
+
+        synchronized(sim.traffic) {
+            for (car in sim.traffic) {
+                if (car.z < -200f || car.z > 22f) continue
+                val preset = GameSimulation.TRAFFIC_PRESETS[car.specIndex]
+                val yaw = if (car.speed < 0f) 180f else 0f
+                drawShadowOval(car.x, 0.022f, car.z, yaw, preset.width * 1.38f, preset.length * 1.24f)
+            }
+        }
+        if (cameraMode != CameraMode.HOOD) {
+            val yawDeg = Math.toDegrees(sim.playerYaw.toDouble()).toFloat()
+            drawShadowOval(sim.playerX, 0.024f, 0f, yawDeg, sim.playerSpec.width * 1.42f, sim.playerSpec.length * 1.26f)
+        }
+
+        GLES20.glDepthMask(true)
+        GLES20.glDisable(GLES20.GL_BLEND)
+    }
+
+    private fun drawShadowOval(x: Float, y: Float, z: Float, yawDeg: Float, width: Float, length: Float) {
+        Matrix.setIdentityM(modelMatrix, 0)
+        Matrix.translateM(modelMatrix, 0, x, y, z)
+        if (yawDeg != 0f) Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 1f, 0f)
+        Matrix.scaleM(modelMatrix, 0, width, 1f, length)
+        Matrix.multiplyMM(mvpMatrix, 0, vpMatrix, 0, modelMatrix, 0)
+        GLES20.glUniformMatrix4fv(tMvp, 1, false, mvpMatrix, 0)
+        GLES20.glUniformMatrix4fv(tModel, 1, false, modelMatrix, 0)
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 6)
+    }
+
     private fun drawPersianSignsPass(
         env: IranEnvironment,
         camX: Float, camY: Float, camZ: Float,
@@ -636,12 +775,12 @@ class GameRenderer(
         GLES20.glUniform1i(tTex, 0)
         bank.bindQuad(tPos, tUv)
 
-        for (i in -1..4) {
+        for (i in -1..5) {
             val z = -i * segLen + scroll
             val segId = baseSegIdx + i
 
-            // Overhead highway gantry signs
-            if (i % 3 == 0 && env != IranEnvironment.MARANJAB_DESERT) {
+            // Overhead highway gantry signs anchored to true world segment index (never chase player!)
+            if (env != IranEnvironment.MARANJAB_DESERT && (((segId % 3) + 3) % 3 == 0)) {
                 val leftSign = if (env == IranEnvironment.CHALUS_ROAD) {
                     PersianSignRenderer.SignId.GANTRY_CHALUS_LEFT
                 } else {

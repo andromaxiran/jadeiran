@@ -21,6 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.ui.AppScreen
 import com.example.ui.GameViewModel
+import com.example.ui.screens.CoinStoreSheet
 import com.example.ui.screens.GamePlayScreen
 import com.example.ui.screens.GarageScreen
 import com.example.ui.screens.HomeScreen
@@ -54,6 +55,8 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                 val summary by viewModel.lastRaceSummary.collectAsStateWithLifecycle()
                 val records by viewModel.records.collectAsStateWithLifecycle()
                 val toastMessage by viewModel.toastMessage.collectAsStateWithLifecycle()
+                val showCoinStore by viewModel.showCoinStore.collectAsStateWithLifecycle()
+                val billingState by viewModel.billingState.collectAsStateWithLifecycle()
 
                 LaunchedEffect(toastMessage) {
                     toastMessage?.let { msg ->
@@ -74,6 +77,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                         onPlay = { viewModel.startRace() },
                         onNavigate = { viewModel.navigate(it) },
                         onToggleSound = { viewModel.toggleSound() },
+                        onOpenStore = { viewModel.openCoinStore() },
                     )
 
                     AppScreen.GARAGE -> {
@@ -93,6 +97,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                             onRideHeightChange = { carId, lower -> viewModel.updateRideHeight(carId, lower) },
                             onUpgrade = { carId, stat -> viewModel.upgradeCarStat(carId, stat) },
                             onPlayNow = { viewModel.startRace() },
+                            onOpenStore = { viewModel.openCoinStore() },
                         )
                     }
 
@@ -136,6 +141,19 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                         onToggleSound = { viewModel.toggleSound() },
                         onToggleVibration = { viewModel.toggleVibration() },
                         onBack = { viewModel.navigate(AppScreen.HOME) },
+                    )
+                }
+
+                if (showCoinStore) {
+                    CoinStoreSheet(
+                        currentCoins = profile.coins,
+                        packs = viewModel.coinPacks,
+                        billingState = billingState,
+                        onBuyPack = { pack ->
+                            viewModel.buyCoinPack(this@MainActivity.activityResultRegistry, pack)
+                        },
+                        onRetryConnect = { viewModel.retryBilling() },
+                        onDismiss = { viewModel.closeCoinStore() },
                     )
                 }
             }

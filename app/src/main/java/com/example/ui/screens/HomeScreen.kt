@@ -73,6 +73,7 @@ fun HomeScreen(
     onPlay: () -> Unit,
     onNavigate: (AppScreen) -> Unit,
     onToggleSound: () -> Unit,
+    onOpenStore: () -> Unit,
 ) {
     val car = CarCatalog.carById(profile.selectedCarId)
     val env = IranEnvironment.fromId(profile.selectedEnvId)
@@ -140,7 +141,7 @@ fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    CoinBadge(coins = profile.coins)
+                    CoinBadge(coins = profile.coins, onClick = onOpenStore)
                     Surface(
                         shape = CircleShape,
                         color = GlassCard,

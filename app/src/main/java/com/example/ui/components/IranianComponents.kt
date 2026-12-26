@@ -13,16 +13,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.MonetizationOn
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -33,6 +36,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -140,13 +144,12 @@ fun GameGLView(
 }
 
 @Composable
-fun CoinBadge(coins: Int, modifier: Modifier = Modifier) {
-    Surface(
-        modifier = modifier,
-        shape = CircleShape,
-        color = GlassCard,
-        border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.55f)),
-    ) {
+fun CoinBadge(
+    coins: Int,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+) {
+    val content: @Composable () -> Unit = {
         Row(
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -163,8 +166,47 @@ fun CoinBadge(coins: Int, modifier: Modifier = Modifier) {
                 style = MaterialTheme.typography.labelLarge,
                 color = TextPrimary,
                 fontWeight = FontWeight.Bold,
+                maxLines = 1,
             )
+            if (onClick != null) {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(SaffronGold),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Add,
+                        contentDescription = "خرید سکه",
+                        tint = AsphaltDeep,
+                        modifier = Modifier.size(14.dp),
+                    )
+                }
+            }
         }
+    }
+
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            modifier = modifier
+                .minimumInteractiveComponentSize()
+                .heightIn(min = 40.dp)
+                .testTag("coin_store_badge_button"),
+            shape = CircleShape,
+            color = GlassCard,
+            border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.65f)),
+            content = content,
+        )
+    } else {
+        Surface(
+            modifier = modifier,
+            shape = CircleShape,
+            color = GlassCard,
+            border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.55f)),
+            content = content,
+        )
     }
 }
 

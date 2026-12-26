@@ -170,6 +170,136 @@ class MeshBuilder {
     }
 
     /**
+     * Cross-section descriptor for sculpted rounded automotive bodies (smooth vertex normals,
+     * crowned hoods/roofs, tumblehome side glass curve, and tucked lower rocker panels).
+     */
+    data class SculptSection(
+        val z: Float,
+        val yBot: Float,
+        val yBelt: Float,
+        val yShoulder: Float,
+        val yTop: Float,
+        val hwBot: Float,
+        val hwBelt: Float,
+        val hwShoulder: Float,
+        val hwTop: Float,
+        val crownLift: Float = 0.03f,
+    )
+
+    /**
+     * Builds a silky-smooth rounded car shell from a chain of [SculptSection] rings with
+     * averaged vertex normals across rings and around the perimeter so clearcoat reflections
+     * flow seamlessly instead of looking boxy or faceted.
+     */
+    fun addSmoothRoundedBodyChain(
+        sections: List<SculptSection>,
+        r: Float, g: Float, b: Float,
+        emissive: Float = 0f,
+    ) {
+        if (sections.size < 2) return
+        val nRing = 10
+        val nSec = sections.size
+
+        // Build perimeter points (CCW looking from +Z toward -Z):
+        // 0: bottom-center, 1: right-bot, 2: right-belt, 3: right-shoulder, 4: right-top,
+        // 5: top-center (crowned), 6: left-top, 7: left-shoulder, 8: left-belt, 9: left-bot
+        val px = Array(nSec) { FloatArray(nRing) }
+        val py = Array(nSec) { FloatArray(nRing) }
+        val pz = Array(nSec) { FloatArray(nRing) }
+
+        for (i in 0 until nSec) {
+            val s = sections[i]
+            val z = s.z
+            px[i][0] = 0f; py[i][0] = s.yBot; pz[i][0] = z
+            px[i][1] = s.hwBot; py[i][1] = s.yBot + 0.015f; pz[i][1] = z
+            px[i][2] = s.hwBelt; py[i][2] = s.yBelt; pz[i][2] = z
+            px[i][3] = s.hwShoulder; py[i][3] = s.yShoulder; pz[i][3] = z
+            px[i][4] = s.hwTop; py[i][4] = s.yTop; pz[i][4] = z
+            px[i][5] = 0f; py[i][5] = s.yTop + s.crownLift; pz[i][5] = z
+            px[i][6] = -s.hwTop; py[i][6] = s.yTop; pz[i][6] = z
+            px[i][7] = -s.hwShoulder; py[i][7] = s.yShoulder; pz[i][7] = z
+            px[i][8] = -s.hwBelt; py[i][8] = s.yBelt; pz[i][8] = z
+            px[i][9] = -s.hwBot; py[i][9] = s.yBot + 0.015f; pz[i][9] = z
+        }
+
+        // Compute smooth vertex normals averaged from surrounding surface tangents
+        val nx = Array(nSec) { FloatArray(nRing) }
+        val ny = Array(nSec) { FloatArray(nRing) }
+        val nz = Array(nSec) { FloatArray(nRing) }
+
+        for (i in 0 until nSec) {
+            val iPrev = (i - 1).coerceAtLeast(0)
+            val iNext = (i + 1).coerceAtMost(nSec - 1)
+            for (j in 0 until nRing) {
+                val jPrev = (j - 1 + nRing) % nRing
+                val jNext = (j + 1) % nRing
+
+                // Tangent along ring (around perimeter, CCW from +Z looking -Z)
+                val rx = px[i][jNext] - px[i][jPrev]
+                val ry = py[i][jNext] - py[i][jPrev]
+                val rz = pz[i][jNext] - pz[i][jPrev]
+
+                // Tangent along length (+Z direction)
+                val zx = px[iNext][j] - px[iPrev][j]
+                val zy = py[iNext][j] - py[iPrev][j]
+                val zz = pz[iNext][j] - pz[iPrev][j]
+
+                // Cross(tangentRing, tangentLength): (+Y) x (+Z) = (+X) on right side -> outward!
+                var cx = ry * zz - rz * zy
+                var cy = rz * zx - rx * zz
+                var cz = rx * zy - ry * zx
+                val len = sqrt(cx * cx + cy * cy + cz * cz)
+                if (len > 1e-5f) {
+                    cx /= len; cy /= len; cz /= len
+                } else {
+                    cx = 0f; cy = 1f; cz = 0f
+                }
+                nx[i][j] = cx; ny[i][j] = cy; nz[i][j] = cz
+            }
+        }
+
+        // Emit outward CCW triangles with smooth vertex normals & subtle ambient shading on underside
+        for (i in 0 until nSec - 1) {
+            for (j in 0 until nRing) {
+                val jn = (j + 1) % nRing
+                val shade0 = if (j == 0 || j == 9) 0.52f else if (j == 1 || j == 8) 0.80f else 1.0f
+                val shade1 = if (jn == 0 || jn == 9) 0.52f else if (jn == 1 || jn == 8) 0.80f else 1.0f
+
+                // Winding check on right side (j=2 -> jn=3 is +Y, i -> i+1 is +Z):
+                // v1=(i,j), v2=(i,jn) [+Y], v3=(i+1,jn) [+Y,+Z] -> (+Y)x(+Z) = +X outward!
+                vertex(px[i][j], py[i][j], pz[i][j], nx[i][j], ny[i][j], nz[i][j], r * shade0, g * shade0, b * shade0, emissive)
+                vertex(px[i][jn], py[i][jn], pz[i][jn], nx[i][jn], ny[i][jn], nz[i][jn], r * shade1, g * shade1, b * shade1, emissive)
+                vertex(px[i + 1][jn], py[i + 1][jn], pz[i + 1][jn], nx[i + 1][jn], ny[i + 1][jn], nz[i + 1][jn], r * shade1, g * shade1, b * shade1, emissive)
+
+                vertex(px[i][j], py[i][j], pz[i][j], nx[i][j], ny[i][j], nz[i][j], r * shade0, g * shade0, b * shade0, emissive)
+                vertex(px[i + 1][jn], py[i + 1][jn], pz[i + 1][jn], nx[i + 1][jn], ny[i + 1][jn], nz[i + 1][jn], r * shade1, g * shade1, b * shade1, emissive)
+                vertex(px[i + 1][j], py[i + 1][j], pz[i + 1][j], nx[i + 1][j], ny[i + 1][j], nz[i + 1][j], r * shade0, g * shade0, b * shade0, emissive)
+            }
+        }
+
+        // Front cap (-Z outward normal)
+        val f = sections.first()
+        val fCy = (f.yBot + f.yTop) * 0.5f
+        for (j in 0 until nRing) {
+            val jn = (j + 1) % nRing
+            vertex(0f, fCy, f.z, 0f, 0f, -1f, r * 0.90f, g * 0.90f, b * 0.90f, emissive)
+            vertex(px[0][jn], py[0][jn], pz[0][jn], 0f, 0f, -1f, r * 0.90f, g * 0.90f, b * 0.90f, emissive)
+            vertex(px[0][j], py[0][j], pz[0][j], 0f, 0f, -1f, r * 0.90f, g * 0.90f, b * 0.90f, emissive)
+        }
+
+        // Rear cap (+Z outward normal)
+        val bk = sections.last()
+        val li = nSec - 1
+        val bCy = (bk.yBot + bk.yTop) * 0.5f
+        for (j in 0 until nRing) {
+            val jn = (j + 1) % nRing
+            vertex(0f, bCy, bk.z, 0f, 0f, 1f, r * 0.92f, g * 0.92f, b * 0.92f, emissive)
+            vertex(px[li][j], py[li][j], pz[li][j], 0f, 0f, 1f, r * 0.92f, g * 0.92f, b * 0.92f, emissive)
+            vertex(px[li][jn], py[li][jn], pz[li][jn], 0f, 0f, 1f, r * 0.92f, g * 0.92f, b * 0.92f, emissive)
+        }
+    }
+
+    /**
      * Cylinder aligned along X-axis (for car wheels, rims, exhaust tips, coins).
      * Uses verified outward CCW winding and smooth radial normals so surfaces are never culled.
      */
