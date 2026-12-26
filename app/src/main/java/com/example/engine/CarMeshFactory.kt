@@ -381,34 +381,60 @@ object CarMeshFactory {
             val mg = if (isPlayer) g * 0.96f else darkG
             val mb = if (isPlayer) bl * 0.96f else darkB
             val mY = beltTopY + 0.06f
+            // Sculpted side mirror stalks, aerodynamic shells, and reflective glass panes
             b.addBox(-hw - 0.07f, mY - 0.02f, -0.60f, 0.14f, 0.045f, 0.08f, darkR, darkG, darkB)
-            b.addBox(-hw - 0.14f, mY + 0.01f, -0.62f, 0.17f, 0.10f, 0.13f, mr, mg, mb)
+            b.addBox(-hw - 0.15f, mY + 0.01f, -0.62f, 0.18f, 0.105f, 0.14f, mr, mg, mb)
+            b.addBox(-hw - 0.15f, mY + 0.01f, -0.548f, 0.14f, 0.08f, 0.018f, 0.56f, 0.72f, 0.88f, 0.16f)
             b.addBox(hw + 0.07f, mY - 0.02f, -0.60f, 0.14f, 0.045f, 0.08f, darkR, darkG, darkB)
-            b.addBox(hw + 0.14f, mY + 0.01f, -0.62f, 0.17f, 0.10f, 0.13f, mr, mg, mb)
+            b.addBox(hw + 0.15f, mY + 0.01f, -0.62f, 0.18f, 0.105f, 0.14f, mr, mg, mb)
+            b.addBox(hw + 0.15f, mY + 0.01f, -0.548f, 0.14f, 0.08f, 0.018f, 0.56f, 0.72f, 0.88f, 0.16f)
 
-            b.addBox(0f, 0.44f, -hl - 0.075f, 0.56f, 0.115f, 0.03f, 0.96f, 0.96f, 0.96f, 0.14f)
-            b.addBox(-0.245f, 0.44f, -hl - 0.08f, 0.065f, 0.115f, 0.03f, 0.08f, 0.30f, 0.80f, 0.12f)
-            b.addBox(0f, 0.50f, hl + 0.06f, 0.56f, 0.115f, 0.03f, 0.96f, 0.96f, 0.96f, 0.18f)
-            b.addBox(-0.245f, 0.50f, hl + 0.065f, 0.065f, 0.115f, 0.03f, 0.08f, 0.30f, 0.80f, 0.14f)
+            // Recessed Iranian license plate frames (front & rear) with blue IR band
+            b.addBox(0f, 0.44f, -hl - 0.068f, 0.60f, 0.14f, 0.03f, darkR, darkG, darkB)
+            b.addBox(0f, 0.44f, -hl - 0.078f, 0.56f, 0.115f, 0.025f, 0.96f, 0.96f, 0.96f, 0.14f)
+            b.addBox(-0.245f, 0.44f, -hl - 0.084f, 0.065f, 0.115f, 0.025f, 0.08f, 0.30f, 0.80f, 0.12f)
+            b.addBox(0f, 0.50f, hl + 0.052f, 0.60f, 0.14f, 0.03f, darkR, darkG, darkB)
+            b.addBox(0f, 0.50f, hl + 0.062f, 0.56f, 0.115f, 0.025f, 0.96f, 0.96f, 0.96f, 0.18f)
+            b.addBox(-0.245f, 0.50f, hl + 0.068f, 0.065f, 0.115f, 0.025f, 0.08f, 0.30f, 0.80f, 0.14f)
+
+            // Front lower aero splitter lip & rear trunk trim badge
+            b.addBox(0f, 0.21f, -hl - 0.055f, spec.width * 0.90f, 0.042f, 0.16f, darkR, darkG, darkB)
+            b.addBox(0f, beltTopY - 0.04f, hl + 0.015f, 0.09f, 0.055f, 0.03f, chromeR, chromeG, chromeB)
         }
 
-        // Smooth 28-segment beveled rubber tire + machined outer rim lip + brake rotor + radial alloy spokes
+        // Ultra-smooth 32-segment beveled rubber tire + deep concave alloy rim barrel + rotor + 5 lug nuts + sport calipers
         val wm = MeshBuilder()
-        val rimOuterR = wheelRadius * 0.67f
-        val rimLipInnerR = rimOuterR * 0.87f
-        wm.addTireRingX(0f, rimOuterR, wheelRadius, wheelWidth, 28, 0.07f, 0.075f, 0.085f)
-        wm.addCylinderX(0f, 0f, 0f, rimOuterR * 0.98f, wheelWidth * 0.72f, 24, 0.08f, 0.09f, 0.11f)
-        wm.addTireRingX(0f, rimLipInnerR, rimOuterR * 1.01f, wheelWidth * 0.98f, 24, rim.r * 0.95f, rim.g * 0.95f, rim.b * 0.95f)
-        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.78f, wheelWidth * 0.78f, 20, 0.62f, 0.66f, 0.72f)
-        wm.addBox(wheelWidth * 0.32f, rimLipInnerR * 0.34f, rimLipInnerR * 0.34f, 0.06f, rimLipInnerR * 0.34f, rimLipInnerR * 0.24f, 0.94f, 0.12f, 0.16f)
-        wm.addBox(-wheelWidth * 0.32f, rimLipInnerR * 0.34f, rimLipInnerR * 0.34f, 0.06f, rimLipInnerR * 0.34f, rimLipInnerR * 0.24f, 0.94f, 0.12f, 0.16f)
-        val spokeHalfW = if (rim.spokeCount >= 7) 0.015f else 0.020f
+        val rimOuterR = wheelRadius * 0.69f
+        val rimLipInnerR = rimOuterR * 0.84f
+        wm.addTireRingX(0f, rimOuterR, wheelRadius, wheelWidth, 32, 0.065f, 0.07f, 0.08f)
+        // Dark inner wheel barrel for realistic deep dish depth
+        wm.addCylinderX(0f, 0f, 0f, rimOuterR * 0.98f, wheelWidth * 0.70f, 28, 0.07f, 0.08f, 0.10f)
+        // Machined metallic outer lip ring
+        wm.addTireRingX(0f, rimLipInnerR, rimOuterR * 1.015f, wheelWidth * 0.98f, 28, rim.r * 0.98f, rim.g * 0.98f, rim.b * 0.98f)
+        // Ventilated steel brake disc rotor + darker central hat
+        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.80f, wheelWidth * 0.76f, 24, 0.56f, 0.60f, 0.66f)
+        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.44f, wheelWidth * 0.80f, 20, 0.28f, 0.30f, 0.34f)
+        // Bright sport brake calipers (visible between spokes on both sides)
+        val calR = if (isPlayer) 0.94f else 0.48f
+        val calG = if (isPlayer) 0.14f else 0.50f
+        val calB = if (isPlayer) 0.16f else 0.54f
+        wm.addBox(wheelWidth * 0.33f, rimLipInnerR * 0.36f, rimLipInnerR * 0.38f, 0.065f, rimLipInnerR * 0.40f, rimLipInnerR * 0.26f, calR, calG, calB)
+        wm.addBox(-wheelWidth * 0.33f, rimLipInnerR * 0.36f, rimLipInnerR * 0.38f, 0.065f, rimLipInnerR * 0.40f, rimLipInnerR * 0.26f, calR, calG, calB)
+        // Radial alloy spokes with chamfered thickness
+        val spokeHalfW = if (rim.spokeCount >= 7) 0.014f else 0.020f
         for (s in 0 until rim.spokeCount) {
             val ang = (s.toFloat() / rim.spokeCount) * Math.PI.toFloat() * 2f
             wm.addSpokeBarX(0f, rimLipInnerR * 0.18f, rimLipInnerR * 1.02f, spokeHalfW, wheelWidth * 0.94f, ang, rim.r, rim.g, rim.b)
         }
-        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.26f, wheelWidth * 0.98f, 16, rim.r * 0.9f, rim.g * 0.9f, rim.b * 0.9f)
-        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.11f, wheelWidth * 1.02f, 12, 0.14f, 0.16f, 0.20f)
+        // Center alloy hub + dark emblem cap + 5 chrome lug nuts
+        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.29f, wheelWidth * 0.97f, 18, rim.r * 0.92f, rim.g * 0.92f, rim.b * 0.92f)
+        wm.addCylinderX(0f, 0f, 0f, rimLipInnerR * 0.12f, wheelWidth * 1.02f, 14, 0.10f, 0.12f, 0.16f)
+        for (n in 0 until 5) {
+            val a = n * (Math.PI.toFloat() * 2f / 5f)
+            val ly = kotlin.math.cos(a) * rimLipInnerR * 0.20f
+            val lz = kotlin.math.sin(a) * rimLipInnerR * 0.20f
+            wm.addCylinderX(0f, ly, lz, 0.013f, wheelWidth * 1.00f, 8, chromeR, chromeG, chromeB)
+        }
 
         // Placeholder empty shadow mesh (real alpha-blended soft oval shadows are rendered by GameRenderer!)
         val sm = MeshBuilder()
@@ -439,53 +465,64 @@ object CarMeshFactory {
         r: Float, g: Float, bl: Float,
         chromeTrim: Boolean,
     ) {
+        // Front windshield with subtle sky-tinted upper sunstrip reflection
         b.addQuad(
-            hwBot * 0.84f, yBot, zFrontBot - 0.01f,
-            -hwBot * 0.84f, yBot, zFrontBot - 0.01f,
-            -hwTop * 0.85f, yTop, zFrontTop - 0.01f,
-            hwTop * 0.85f, yTop, zFrontTop - 0.01f,
+            hwBot * 0.84f, yBot, zFrontBot - 0.012f,
+            -hwBot * 0.84f, yBot, zFrontBot - 0.012f,
+            -hwTop * 0.85f, yTop, zFrontTop - 0.012f,
+            hwTop * 0.85f, yTop, zFrontTop - 0.012f,
             r, g, bl,
         )
+        // Subtle seat headrests silhouette just behind front glass
+        val seatZ = (zFrontTop + zBackTop) * 0.42f
+        b.addBox(-0.32f, yBot + (yTop - yBot) * 0.62f, seatZ, 0.24f, 0.14f, 0.09f, 0.10f, 0.11f, 0.14f)
+        b.addBox(0.32f, yBot + (yTop - yBot) * 0.62f, seatZ, 0.24f, 0.14f, 0.09f, 0.10f, 0.11f, 0.14f)
+        // Rear glass + subtle heater lines strip
         b.addQuad(
-            -hwBot * 0.84f, yBot, zBackBot + 0.01f,
-            hwBot * 0.84f, yBot, zBackBot + 0.01f,
-            hwTop * 0.85f, yTop, zBackTop + 0.01f,
-            -hwTop * 0.85f, yTop, zBackTop + 0.01f,
+            -hwBot * 0.84f, yBot, zBackBot + 0.012f,
+            hwBot * 0.84f, yBot, zBackBot + 0.012f,
+            hwTop * 0.85f, yTop, zBackTop + 0.012f,
+            -hwTop * 0.85f, yTop, zBackTop + 0.012f,
             r, g, bl,
         )
         val zMidBot = (zFrontBot + zBackBot) * 0.5f
         val zMidTop = (zFrontTop + zBackTop) * 0.5f
+        // Front & rear side windows separated by gloss-black B-pillar
         b.addQuad(
-            -hwBot - 0.01f, yBot, zFrontBot + 0.14f,
-            -hwBot - 0.01f, yBot, zMidBot - 0.05f,
-            -hwTop - 0.01f, yTop, zMidTop - 0.05f,
-            -hwTop - 0.01f, yTop, zFrontTop + 0.08f,
-            r * 0.92f, g * 0.92f, bl * 0.92f,
+            -hwBot - 0.012f, yBot, zFrontBot + 0.14f,
+            -hwBot - 0.012f, yBot, zMidBot - 0.055f,
+            -hwTop - 0.012f, yTop, zMidTop - 0.055f,
+            -hwTop - 0.012f, yTop, zFrontTop + 0.08f,
+            r * 0.90f, g * 0.92f, bl * 0.96f,
         )
         b.addQuad(
-            -hwBot - 0.01f, yBot, zMidBot + 0.05f,
-            -hwBot - 0.01f, yBot, zBackBot - 0.14f,
-            -hwTop - 0.01f, yTop, zBackTop - 0.08f,
-            -hwTop - 0.01f, yTop, zMidTop + 0.05f,
-            r * 0.92f, g * 0.92f, bl * 0.92f,
+            -hwBot - 0.012f, yBot, zMidBot + 0.055f,
+            -hwBot - 0.012f, yBot, zBackBot - 0.14f,
+            -hwTop - 0.012f, yTop, zBackTop - 0.08f,
+            -hwTop - 0.012f, yTop, zMidTop + 0.055f,
+            r * 0.90f, g * 0.92f, bl * 0.96f,
         )
         b.addQuad(
-            hwBot + 0.01f, yBot, zMidBot - 0.05f,
-            hwBot + 0.01f, yBot, zFrontBot + 0.14f,
-            hwTop + 0.01f, yTop, zFrontTop + 0.08f,
-            hwTop + 0.01f, yTop, zMidTop - 0.05f,
-            r * 0.92f, g * 0.92f, bl * 0.92f,
+            hwBot + 0.012f, yBot, zMidBot - 0.055f,
+            hwBot + 0.012f, yBot, zFrontBot + 0.14f,
+            hwTop + 0.012f, yTop, zFrontTop + 0.08f,
+            hwTop + 0.012f, yTop, zMidTop - 0.055f,
+            r * 0.90f, g * 0.92f, bl * 0.96f,
         )
         b.addQuad(
-            hwBot + 0.01f, yBot, zBackBot - 0.14f,
-            hwBot + 0.01f, yBot, zMidBot + 0.05f,
-            hwTop + 0.01f, yTop, zMidTop + 0.05f,
-            hwTop + 0.01f, yTop, zBackTop - 0.08f,
-            r * 0.92f, g * 0.92f, bl * 0.92f,
+            hwBot + 0.012f, yBot, zBackBot - 0.14f,
+            hwBot + 0.012f, yBot, zMidBot + 0.055f,
+            hwTop + 0.012f, yTop, zMidTop + 0.055f,
+            hwTop + 0.012f, yTop, zBackTop - 0.08f,
+            r * 0.90f, g * 0.92f, bl * 0.96f,
         )
+        // Crisp black window gasket surround / B-pillars
+        b.addBox(-hwBot - 0.014f, (yBot + yTop) * 0.5f, zMidBot, 0.025f, (yTop - yBot) * 0.88f, 0.085f, 0.05f, 0.06f, 0.08f)
+        b.addBox(hwBot + 0.014f, (yBot + yTop) * 0.5f, zMidBot, 0.025f, (yTop - yBot) * 0.88f, 0.085f, 0.05f, 0.06f, 0.08f)
+        // Subtle chrome window beltline trim for higher-tier Iranian cars
         if (chromeTrim) {
-            b.addBox(-hwBot - 0.015f, yBot, (zFrontBot + zBackBot) * 0.5f, 0.025f, 0.025f, (zBackBot - zFrontBot) * 0.82f, 0.85f, 0.88f, 0.92f)
-            b.addBox(hwBot + 0.015f, yBot, (zFrontBot + zBackBot) * 0.5f, 0.025f, 0.025f, (zBackBot - zFrontBot) * 0.82f, 0.85f, 0.88f, 0.92f)
+            b.addBox(-hwBot - 0.018f, yBot, (zFrontBot + zBackBot) * 0.5f, 0.028f, 0.028f, (zBackBot - zFrontBot) * 0.84f, 0.88f, 0.91f, 0.95f)
+            b.addBox(hwBot + 0.018f, yBot, (zFrontBot + zBackBot) * 0.5f, 0.028f, 0.028f, (zBackBot - zFrontBot) * 0.84f, 0.88f, 0.91f, 0.95f)
         }
     }
 
@@ -517,16 +554,26 @@ object CarMeshFactory {
         fogY: Float,
         fogX: Float,
     ) {
-        b.addBox(-offsetX, y, z + 0.01f, w + 0.03f, h + 0.025f, 0.045f, 0.08f, 0.09f, 0.12f)
-        b.addBox(offsetX, y, z + 0.01f, w + 0.03f, h + 0.025f, 0.045f, 0.08f, 0.09f, 0.12f)
-        b.addBox(-offsetX, y, z - 0.008f, w * 0.90f, h * 0.80f, 0.04f, 1.0f, 0.97f, 0.86f, 0.96f)
-        b.addBox(offsetX, y, z - 0.008f, w * 0.90f, h * 0.80f, 0.04f, 1.0f, 0.97f, 0.86f, 0.96f)
+        // Smoked dark housing bezel
+        b.addBox(-offsetX, y, z + 0.01f, w + 0.04f, h + 0.03f, 0.045f, 0.06f, 0.07f, 0.10f)
+        b.addBox(offsetX, y, z + 0.01f, w + 0.04f, h + 0.03f, 0.045f, 0.06f, 0.07f, 0.10f)
+        // Outer reflector backing
+        b.addBox(-offsetX, y, z - 0.005f, w * 0.92f, h * 0.80f, 0.035f, 0.80f, 0.84f, 0.90f, 0.35f)
+        b.addBox(offsetX, y, z - 0.005f, w * 0.92f, h * 0.80f, 0.035f, 0.80f, 0.84f, 0.90f, 0.35f)
+        // Dual projector lenses per headlight
+        b.addCylinderZ(-offsetX - w * 0.20f, y, z - 0.014f, h * 0.30f, 0.035f, 10, 1.0f, 0.98f, 0.88f, 1.0f, 0.98f, 0.88f, 1.0f)
+        b.addCylinderZ(-offsetX + w * 0.18f, y, z - 0.014f, h * 0.24f, 0.035f, 10, 0.94f, 0.97f, 1.0f, 0.94f, 0.97f, 1.0f, 0.95f)
+        b.addCylinderZ(offsetX - w * 0.18f, y, z - 0.014f, h * 0.24f, 0.035f, 10, 0.94f, 0.97f, 1.0f, 0.94f, 0.97f, 1.0f, 0.95f)
+        b.addCylinderZ(offsetX + w * 0.20f, y, z - 0.014f, h * 0.30f, 0.035f, 10, 1.0f, 0.98f, 0.88f, 1.0f, 0.98f, 0.88f, 1.0f)
         if (drl) {
-            b.addBox(-offsetX, y - h * 0.48f, z - 0.014f, w * 0.94f, 0.028f, 0.04f, 0.88f, 0.96f, 1.0f, 1.0f)
-            b.addBox(offsetX, y - h * 0.48f, z - 0.014f, w * 0.94f, 0.028f, 0.04f, 0.88f, 0.96f, 1.0f, 1.0f)
+            b.addBox(-offsetX, y - h * 0.48f, z - 0.018f, w * 0.96f, 0.026f, 0.035f, 0.88f, 0.97f, 1.0f, 1.0f)
+            b.addBox(offsetX, y - h * 0.48f, z - 0.018f, w * 0.96f, 0.026f, 0.035f, 0.88f, 0.97f, 1.0f, 1.0f)
         }
-        b.addBox(-fogX, fogY, z - 0.01f, 0.14f, 0.08f, 0.04f, 1.0f, 0.92f, 0.65f, 0.85f)
-        b.addBox(fogX, fogY, z - 0.01f, 0.14f, 0.08f, 0.04f, 1.0f, 0.92f, 0.65f, 0.85f)
+        // Lower recessed fog lights with dark surrounds
+        b.addBox(-fogX, fogY, z + 0.002f, 0.18f, 0.11f, 0.04f, 0.06f, 0.07f, 0.10f)
+        b.addBox(fogX, fogY, z + 0.002f, 0.18f, 0.11f, 0.04f, 0.06f, 0.07f, 0.10f)
+        b.addBox(-fogX, fogY, z - 0.014f, 0.13f, 0.07f, 0.035f, 1.0f, 0.92f, 0.65f, 0.90f)
+        b.addBox(fogX, fogY, z - 0.014f, 0.13f, 0.07f, 0.035f, 1.0f, 0.92f, 0.65f, 0.90f)
     }
 
     private fun addDetailedTaillights(

@@ -39,6 +39,7 @@ object PersianSignRenderer {
         STREET_CREATOR,
         STREET_SPEED,
         STREET_HEMMAT,
+        HAZARD_ROADWORK,
     }
 
     private data class SignSpec(
@@ -150,6 +151,12 @@ object PersianSignRenderer {
             bgTop = 0xFF1D4ED8.toInt(), bgBottom = 0xFF1E3A8A.toInt(),
             borderColor = Color.WHITE, textColor = Color.WHITE,
             title = "خیابان آزادی", subtitle = "منطقه تهران",
+        ),
+        SignId.HAZARD_ROADWORK to SignSpec(
+            448, 176,
+            bgTop = 0xFFFACC15.toInt(), bgBottom = 0xFFEAB308.toInt(),
+            borderColor = 0xFF111827.toInt(), textColor = 0xFF111827.toInt(),
+            title = "تعمیرات خیابان", subtitle = "خطر! کاهش سرعت",
         ),
     )
 

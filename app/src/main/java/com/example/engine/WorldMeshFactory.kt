@@ -41,73 +41,75 @@ object WorldMeshFactory {
         val (crB, cgB, cbB) = hexToRgb(env.curbColorBHex)
 
         val z0 = -SEGMENT_LEN * 0.5f
-        val z1 = SEGMENT_LEN * 0.5f
+        val subdivs = 8 // 5m strips so road bends smoothly over hills & valleys with zero cracks
+        val stripLen = SEGMENT_LEN / subdivs
 
-        // Outer terrain ground planes
-        b.addQuad(-130f, -0.06f, z1, -HALF_ROAD, -0.06f, z1, -HALF_ROAD, -0.06f, z0, -130f, -0.06f, z0, gr, gg, gb)
-        b.addQuad(HALF_ROAD, -0.06f, z1, 130f, -0.06f, z1, 130f, -0.06f, z0, HALF_ROAD, -0.06f, z0, gr, gg, gb)
+        val sideR = if (env == IranEnvironment.TEHRAN_HEMMAT) 0.44f else 0.72f
+        val sideG = if (env == IranEnvironment.TEHRAN_HEMMAT) 0.46f else 0.60f
+        val sideB = if (env == IranEnvironment.TEHRAN_HEMMAT) 0.50f else 0.44f
+        val laneXs = listOf(-3.5f, 0f, 3.5f)
 
-        // Asphalt surface
-        b.addQuad(-HALF_ROAD, 0f, z1, HALF_ROAD, 0f, z1, HALF_ROAD, 0f, z0, -HALF_ROAD, 0f, z0, rr, rg, rb)
-
-        // Raised tiled sidewalks along both edges in Tehran & desert town oasis
-        if (env != IranEnvironment.CHALUS_ROAD) {
-            val sideR = if (env == IranEnvironment.TEHRAN_HEMMAT) 0.44f else 0.72f
-            val sideG = if (env == IranEnvironment.TEHRAN_HEMMAT) 0.46f else 0.60f
-            val sideB = if (env == IranEnvironment.TEHRAN_HEMMAT) 0.50f else 0.44f
-            b.addBox(-10.8f, 0.10f, 0f, 6.2f, 0.22f, SEGMENT_LEN, sideR, sideG, sideB)
-            b.addBox(10.8f, 0.10f, 0f, 6.2f, 0.22f, SEGMENT_LEN, sideR, sideG, sideB)
-            // Subtle sidewalk paving seam lines every 5m
-            for (p in -3..3) {
-                val pz = p * 5f
-                b.addQuad(-13.8f, 0.215f, pz + 0.08f, -7.8f, 0.215f, pz + 0.08f, -7.8f, 0.215f, pz - 0.08f, -13.8f, 0.215f, pz - 0.08f, sideR * 0.78f, sideG * 0.78f, sideB * 0.78f)
-                b.addQuad(7.8f, 0.215f, pz + 0.08f, 13.8f, 0.215f, pz + 0.08f, 13.8f, 0.215f, pz - 0.08f, 7.8f, 0.215f, pz - 0.08f, sideR * 0.78f, sideG * 0.78f, sideB * 0.78f)
-            }
-            // Yellow tactile pedestrian edge strip near curb
-            b.addQuad(-8.35f, 0.216f, z1, -8.10f, 0.216f, z1, -8.10f, 0.216f, z0, -8.35f, 0.216f, z0, 0.90f, 0.72f, 0.16f)
-            b.addQuad(8.10f, 0.216f, z1, 8.35f, 0.216f, z1, 8.35f, 0.216f, z0, 8.10f, 0.216f, z0, 0.90f, 0.72f, 0.16f)
-        }
-
-        // Alternating colored highway curbs (yellow/black in Tehran, red/white in Chalus, sand/dark in desert)
-        val curbStrips = 8
-        val stripLen = SEGMENT_LEN / curbStrips
-        for (i in 0 until curbStrips) {
+        for (i in 0 until subdivs) {
             val sz0 = z0 + i * stripLen
             val sz1 = sz0 + stripLen
+            val smid = (sz0 + sz1) * 0.5f
+
+            // Outer terrain ground planes
+            b.addQuad(-130f, -0.06f, sz1, -HALF_ROAD, -0.06f, sz1, -HALF_ROAD, -0.06f, sz0, -130f, -0.06f, sz0, gr, gg, gb)
+            b.addQuad(HALF_ROAD, -0.06f, sz1, 130f, -0.06f, sz1, 130f, -0.06f, sz0, HALF_ROAD, -0.06f, sz0, gr, gg, gb)
+
+            // Asphalt surface strip
+            b.addQuad(-HALF_ROAD, 0f, sz1, HALF_ROAD, 0f, sz1, HALF_ROAD, 0f, sz0, -HALF_ROAD, 0f, sz0, rr, rg, rb)
+
+            // Subtle paving band contrast so speed & uphill/downhill curvature read vividly
+            if (i % 2 == 0) {
+                b.addQuad(-HALF_ROAD + 0.6f, 0.004f, sz1, HALF_ROAD - 0.6f, 0.004f, sz1, HALF_ROAD - 0.6f, 0.004f, sz0, -HALF_ROAD + 0.6f, 0.004f, sz0, rr * 0.94f, rg * 0.94f, rb * 0.95f)
+            }
+
+            // Raised tiled sidewalks along both edges in Tehran & desert town oasis
+            if (env != IranEnvironment.CHALUS_ROAD) {
+                b.addBox(-10.8f, 0.10f, smid, 6.2f, 0.22f, stripLen + 0.02f, sideR, sideG, sideB)
+                b.addBox(10.8f, 0.10f, smid, 6.2f, 0.22f, stripLen + 0.02f, sideR, sideG, sideB)
+                // Paving seam line between 5m slabs
+                b.addQuad(-13.8f, 0.215f, sz0 + 0.08f, -7.8f, 0.215f, sz0 + 0.08f, -7.8f, 0.215f, sz0 - 0.08f, -13.8f, 0.215f, sz0 - 0.08f, sideR * 0.78f, sideG * 0.78f, sideB * 0.78f)
+                b.addQuad(7.8f, 0.215f, sz0 + 0.08f, 13.8f, 0.215f, sz0 + 0.08f, 13.8f, 0.215f, sz0 - 0.08f, 7.8f, 0.215f, sz0 - 0.08f, sideR * 0.78f, sideG * 0.78f, sideB * 0.78f)
+                // Yellow tactile pedestrian edge strip near curb
+                b.addQuad(-8.35f, 0.216f, sz1, -8.10f, 0.216f, sz1, -8.10f, 0.216f, sz0, -8.35f, 0.216f, sz0, 0.90f, 0.72f, 0.16f)
+                b.addQuad(8.10f, 0.216f, sz1, 8.35f, 0.216f, sz1, 8.35f, 0.216f, sz0, 8.10f, 0.216f, sz0, 0.90f, 0.72f, 0.16f)
+            }
+
+            // Alternating colored highway curbs
             val isA = i % 2 == 0
             val r = if (isA) crA else crB
             val g = if (isA) cgA else cgB
             val bl = if (isA) cbA else cbB
-            b.addBox(-HALF_ROAD - 0.35f, 0.16f, (sz0 + sz1) * 0.5f, 0.7f, 0.34f, stripLen, r, g, bl)
-            b.addBox(HALF_ROAD + 0.35f, 0.16f, (sz0 + sz1) * 0.5f, 0.7f, 0.34f, stripLen, r, g, bl)
-        }
+            b.addBox(-HALF_ROAD - 0.35f, 0.16f, smid, 0.7f, 0.34f, stripLen + 0.02f, r, g, bl)
+            b.addBox(HALF_ROAD + 0.35f, 0.16f, smid, 0.7f, 0.34f, stripLen + 0.02f, r, g, bl)
 
-        // Solid outer shoulder lines
-        b.addQuad(-HALF_ROAD + 0.35f, 0.015f, z1, -HALF_ROAD + 0.55f, 0.015f, z1, -HALF_ROAD + 0.55f, 0.015f, z0, -HALF_ROAD + 0.35f, 0.015f, z0, 0.92f, 0.94f, 0.96f, 0.08f)
-        b.addQuad(HALF_ROAD - 0.55f, 0.015f, z1, HALF_ROAD - 0.35f, 0.015f, z1, HALF_ROAD - 0.35f, 0.015f, z0, HALF_ROAD - 0.55f, 0.015f, z0, 0.92f, 0.94f, 0.96f, 0.08f)
+            // Solid outer shoulder lines
+            b.addQuad(-HALF_ROAD + 0.35f, 0.015f, sz1, -HALF_ROAD + 0.55f, 0.015f, sz1, -HALF_ROAD + 0.55f, 0.015f, sz0, -HALF_ROAD + 0.35f, 0.015f, sz0, 0.92f, 0.94f, 0.96f, 0.08f)
+            b.addQuad(HALF_ROAD - 0.55f, 0.015f, sz1, HALF_ROAD - 0.35f, 0.015f, sz1, HALF_ROAD - 0.35f, 0.015f, sz0, HALF_ROAD - 0.55f, 0.015f, sz0, 0.92f, 0.94f, 0.96f, 0.08f)
 
-        // Dashed lane dividers at -3.5, 0, +3.5
-        val laneXs = listOf(-3.5f, 0f, 3.5f)
-        for (lx in laneXs) {
-            val isCenter = lx == 0f
-            val mr = if (isCenter) 0.96f else 0.90f
-            val mg = if (isCenter) 0.78f else 0.92f
-            val mb = if (isCenter) 0.20f else 0.95f
-            for (d in 0 until 4) {
-                val dz = z0 + d * 10f + 2.5f
-                b.addQuad(lx - 0.09f, 0.015f, dz + 2.4f, lx + 0.09f, 0.015f, dz + 2.4f, lx + 0.09f, 0.015f, dz - 2.4f, lx - 0.09f, 0.015f, dz - 2.4f, mr, mg, mb, 0.08f)
+            // Dashed lane dividers every 10m (one dash in each even strip)
+            if (isA) {
+                for (lx in laneXs) {
+                    val isCenter = lx == 0f
+                    val mr = if (isCenter) 0.96f else 0.90f
+                    val mg = if (isCenter) 0.78f else 0.92f
+                    val mb = if (isCenter) 0.20f else 0.95f
+                    b.addQuad(lx - 0.09f, 0.015f, smid + 2.15f, lx + 0.09f, 0.015f, smid + 2.15f, lx + 0.09f, 0.015f, smid - 2.15f, lx - 0.09f, 0.015f, smid - 2.15f, mr, mg, mb, 0.08f)
+                }
             }
-        }
 
-        // Guardrail only on Chalus mountain road so city sidewalks stay open for bus stops & shops!
-        if (env == IranEnvironment.CHALUS_ROAD) {
-            for (i in 0 until 4) {
-                val pz = z0 + i * 10f + 5f
-                b.addBox(-HALF_ROAD - 0.95f, 0.52f, pz, 0.14f, 0.72f, 0.14f, 0.6f, 0.64f, 0.7f)
-                b.addBox(HALF_ROAD + 0.95f, 0.52f, pz, 0.14f, 0.72f, 0.14f, 0.6f, 0.64f, 0.7f)
+            // Guardrail subdivided along Chalus mountain road so it curves with hills
+            if (env == IranEnvironment.CHALUS_ROAD) {
+                if (isA) {
+                    b.addBox(-HALF_ROAD - 0.95f, 0.52f, smid, 0.14f, 0.72f, 0.14f, 0.6f, 0.64f, 0.7f)
+                    b.addBox(HALF_ROAD + 0.95f, 0.52f, smid, 0.14f, 0.72f, 0.14f, 0.6f, 0.64f, 0.7f)
+                }
+                b.addBox(-HALF_ROAD - 0.95f, 0.74f, smid, 0.10f, 0.24f, stripLen + 0.02f, 0.76f, 0.79f, 0.84f)
+                b.addBox(HALF_ROAD + 0.95f, 0.74f, smid, 0.10f, 0.24f, stripLen + 0.02f, 0.76f, 0.79f, 0.84f)
             }
-            b.addBox(-HALF_ROAD - 0.95f, 0.74f, 0f, 0.10f, 0.24f, SEGMENT_LEN, 0.76f, 0.79f, 0.84f)
-            b.addBox(HALF_ROAD + 0.95f, 0.74f, 0f, 0.10f, 0.24f, SEGMENT_LEN, 0.76f, 0.79f, 0.84f)
         }
 
         return b.build()
@@ -146,68 +148,144 @@ object WorldMeshFactory {
         return b.build()
     }
 
-    /** Side-road Iranian highway props: shops, fruit stand, bakery, mechanic, bus stop, lamps, trees */
-    fun buildSidePropBlock(env: IranEnvironment): GpuMesh {
+    const val PROP_VARIANTS = 4
+
+    fun segVariant(segmentIdx: Int): Int = ((segmentIdx % PROP_VARIANTS) + PROP_VARIANTS) % PROP_VARIANTS
+
+    /** Side-road Iranian highway props with 4 distinct architectural & shopfront variants */
+    fun buildSidePropBlock(env: IranEnvironment, variant: Int = 0): GpuMesh {
         val b = MeshBuilder()
+        val v = ((variant % PROP_VARIANTS) + PROP_VARIANTS) % PROP_VARIANTS
         when (env) {
             IranEnvironment.TEHRAN_HEMMAT -> {
                 addLampPost(b, -8.35f, -12f, 1f)
                 addLampPost(b, 8.35f, 6f, -1f)
 
-                // Left side shops facing road: میوه فروشی + ایستگاه اتوبوس + نانوایی سنگک + مکانیکی
-                addShopUnit(b, isLeft = true, z = -11f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.78f, wallG = 0.76f, wallB = 0.72f, hasFruits = true, hasTires = false)
-                addBusStop(b, isLeft = true, z = 1.5f)
-                addShopUnit(b, isLeft = true, z = 12.5f, awningR = 0.76f, awningG = 0.36f, awningB = 0.10f, wallR = 0.72f, wallG = 0.56f, wallB = 0.42f, hasFruits = false, hasTires = false)
+                when (v) {
+                    0 -> {
+                        // Left: میوه فروشی + ایستگاه اتوبوس + نانوایی
+                        addShopUnit(b, isLeft = true, z = -11f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.84f, wallG = 0.78f, wallB = 0.68f, hasFruits = true, hasTires = false)
+                        addBusStop(b, isLeft = true, z = 1.5f)
+                        addShopUnit(b, isLeft = true, z = 12.5f, awningR = 0.76f, awningG = 0.36f, awningB = 0.10f, wallR = 0.76f, wallG = 0.58f, wallB = 0.44f, hasFruits = false, hasTires = false)
+                        // Right: سوپرمارکت + کبابی + مکانیکی
+                        addShopUnit(b, isLeft = false, z = -12f, awningR = 0.10f, awningG = 0.38f, awningB = 0.78f, wallR = 0.78f, wallG = 0.82f, wallB = 0.86f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = false, z = 0f, awningR = 0.74f, awningG = 0.14f, awningB = 0.14f, wallR = 0.86f, wallG = 0.74f, wallB = 0.62f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = false, z = 12.5f, awningR = 0.18f, awningG = 0.22f, awningB = 0.28f, wallR = 0.56f, wallG = 0.58f, wallB = 0.62f, hasFruits = false, hasTires = true)
+                        // Varied height & color apartment towers
+                        addApartmentBuilding(b, -26f, -9f, 10f, 19f, 10f, 0.72f, 0.54f, 0.40f, true, roofStyle = 1) // Warm brick mid-rise
+                        addApartmentBuilding(b, -34f, 10f, 13f, 44f, 12f, 0.28f, 0.42f, 0.54f, true, roofStyle = 2) // Tall glass tower
+                        addApartmentBuilding(b, 27f, 5f, 11f, 30f, 11f, 0.76f, 0.70f, 0.58f, true, roofStyle = 0)  // Cream travertine
+                        addApartmentBuilding(b, 37f, -12f, 12f, 22f, 11f, 0.46f, 0.44f, 0.48f, true, roofStyle = 1)
+                    }
+                    1 -> {
+                        // Left: نانوایی + کافی‌شاپ (NO fruit stand here so it doesn't repeat!)
+                        addShopUnit(b, isLeft = true, z = -11f, awningR = 0.76f, awningG = 0.36f, awningB = 0.10f, wallR = 0.80f, wallG = 0.64f, wallB = 0.48f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = true, z = 12.5f, awningR = 0.36f, awningG = 0.18f, awningB = 0.08f, wallR = 0.72f, wallG = 0.66f, wallB = 0.58f, hasFruits = false, hasTires = false)
+                        // Right: داروخانه + مکانیکی
+                        addShopUnit(b, isLeft = false, z = -12f, awningR = 0.06f, awningG = 0.62f, awningB = 0.46f, wallR = 0.88f, wallG = 0.90f, wallB = 0.92f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = false, z = 12.5f, awningR = 0.18f, awningG = 0.22f, awningB = 0.28f, wallR = 0.60f, wallG = 0.62f, wallB = 0.66f, hasFruits = false, hasTires = true)
+                        // Tall terracotta & sage Iranian apartments
+                        addApartmentBuilding(b, -28f, -12f, 12f, 36f, 11f, 0.62f, 0.34f, 0.26f, true, roofStyle = 2) // Terracotta brick
+                        addApartmentBuilding(b, -25f, 9f, 9f, 14f, 10f, 0.78f, 0.76f, 0.70f, true, roofStyle = 0)    // Low stucco
+                        addApartmentBuilding(b, 26f, -6f, 11f, 48f, 12f, 0.24f, 0.32f, 0.44f, true, roofStyle = 2)   // Tall slate skyscraper
+                        addApartmentBuilding(b, 33f, 12f, 13f, 26f, 11f, 0.48f, 0.58f, 0.52f, true, roofStyle = 1)   // Muted sage
+                    }
+                    2 -> {
+                        // Left: سوپرمارکت + کبابی
+                        addShopUnit(b, isLeft = true, z = -11f, awningR = 0.10f, awningG = 0.38f, awningB = 0.78f, wallR = 0.76f, wallG = 0.80f, wallB = 0.86f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = true, z = 12.5f, awningR = 0.74f, awningG = 0.14f, awningB = 0.14f, wallR = 0.82f, wallG = 0.72f, wallB = 0.62f, hasFruits = false, hasTires = false)
+                        // Right: میوه فروشی + ایستگاه اتوبوس + نانوایی
+                        addShopUnit(b, isLeft = false, z = -12f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.86f, wallG = 0.80f, wallB = 0.70f, hasFruits = true, hasTires = false)
+                        addBusStop(b, isLeft = false, z = 1.5f)
+                        addShopUnit(b, isLeft = false, z = 12.5f, awningR = 0.76f, awningG = 0.36f, awningB = 0.10f, wallR = 0.78f, wallG = 0.62f, wallB = 0.48f, hasFruits = false, hasTires = false)
+                        // Warm sandstone + turquoise modern accent towers
+                        addApartmentBuilding(b, -27f, -6f, 11f, 34f, 12f, 0.22f, 0.48f, 0.54f, true, roofStyle = 1) // Turquoise glass
+                        addApartmentBuilding(b, -36f, 11f, 11f, 20f, 10f, 0.82f, 0.68f, 0.50f, true, roofStyle = 0) // Sandstone
+                        addApartmentBuilding(b, 28f, -11f, 12f, 40f, 12f, 0.68f, 0.64f, 0.58f, true, roofStyle = 2) // Warm concrete
+                        addApartmentBuilding(b, 26f, 10f, 10f, 17f, 10f, 0.76f, 0.48f, 0.34f, true, roofStyle = 0)  // Ochre mid-rise
+                    }
+                    else -> {
+                        // Left: داروخانه + مکانیکی
+                        addShopUnit(b, isLeft = true, z = -11f, awningR = 0.06f, awningG = 0.62f, awningB = 0.46f, wallR = 0.88f, wallG = 0.90f, wallB = 0.92f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = true, z = 12.5f, awningR = 0.18f, awningG = 0.22f, awningB = 0.28f, wallR = 0.58f, wallG = 0.60f, wallB = 0.64f, hasFruits = false, hasTires = true)
+                        // Right: کافی‌شاپ + سوپرمارکت
+                        addShopUnit(b, isLeft = false, z = -12f, awningR = 0.36f, awningG = 0.18f, awningB = 0.08f, wallR = 0.76f, wallG = 0.68f, wallB = 0.58f, hasFruits = false, hasTires = false)
+                        addShopUnit(b, isLeft = false, z = 12.5f, awningR = 0.10f, awningG = 0.38f, awningB = 0.78f, wallR = 0.78f, wallG = 0.80f, wallB = 0.84f, hasFruits = false, hasTires = false)
+                        // Stepped silhouette skyline mix
+                        addApartmentBuilding(b, -26f, 0f, 13f, 52f, 13f, 0.26f, 0.30f, 0.40f, true, roofStyle = 2)  // Landmark skyscraper
+                        addApartmentBuilding(b, -38f, -13f, 10f, 24f, 10f, 0.74f, 0.64f, 0.54f, true, roofStyle = 1)
+                        addApartmentBuilding(b, 27f, -4f, 10f, 16f, 10f, 0.80f, 0.56f, 0.40f, true, roofStyle = 0)  // Terracotta low-rise
+                        addApartmentBuilding(b, 35f, 11f, 12f, 33f, 11f, 0.38f, 0.46f, 0.56f, true, roofStyle = 1)  // Cool steel-blue
+                    }
+                }
 
-                // Right side shops facing road: سوپرمارکت + کبابی و رستوران + داروخانه / کافی‌شاپ
-                addShopUnit(b, isLeft = false, z = -12f, awningR = 0.10f, awningG = 0.36f, awningB = 0.76f, wallR = 0.76f, wallG = 0.78f, wallB = 0.82f, hasFruits = false, hasTires = false)
-                addShopUnit(b, isLeft = false, z = 0f, awningR = 0.74f, awningG = 0.14f, awningB = 0.14f, wallR = 0.82f, wallG = 0.74f, wallB = 0.66f, hasFruits = false, hasTires = false)
-                addShopUnit(b, isLeft = false, z = 12.5f, awningR = 0.18f, awningG = 0.22f, awningB = 0.28f, wallR = 0.58f, wallG = 0.60f, wallB = 0.64f, hasFruits = false, hasTires = true)
-
-                // Apartment towers rising behind the shops
-                addApartmentBuilding(b, -26f, -6f, 10f, 28f, 10f, 0.30f, 0.33f, 0.42f, true)
-                addApartmentBuilding(b, -34f, 11f, 12f, 36f, 12f, 0.24f, 0.28f, 0.38f, true)
-                addApartmentBuilding(b, 27f, 4f, 11f, 32f, 11f, 0.28f, 0.31f, 0.40f, true)
-                addApartmentBuilding(b, 38f, -12f, 13f, 24f, 11f, 0.34f, 0.34f, 0.42f, true)
-
-                // Speed limit pole on right curb
-                b.addCylinderY(8.6f, 0.20f, -5.5f, 0.06f, 0.055f, 2.3f, 8, 0.72f, 0.75f, 0.80f)
+                // Speed limit pole on right curb (alternating blocks)
+                if (v == 0 || v == 2) {
+                    b.addCylinderY(8.6f, 0.20f, -5.5f, 0.06f, 0.055f, 2.3f, 8, 0.72f, 0.75f, 0.80f)
+                }
                 // Street cypress trees on sidewalk pockets
-                addCypressTree(b, -12.6f, -2.5f, 0.88f)
-                addCypressTree(b, 12.6f, 6.2f, 0.85f)
-                // Tall roadside sign pole backing for creator billboard
+                addCypressTree(b, -12.6f, if (v % 2 == 0) -2.5f else 2.2f, 0.85f + v * 0.08f)
+                addCypressTree(b, 12.6f, if (v % 2 == 0) 6.2f else -5.2f, 0.82f + (3 - v) * 0.07f)
+                // Tall roadside sign pole backing for creator / street name billboard
                 b.addCylinderY(-11.4f, 0.20f, 17.5f, 0.16f, 0.14f, 4.6f, 8, 0.46f, 0.50f, 0.56f)
             }
 
             IranEnvironment.CHALUS_ROAD -> {
                 addLampPost(b, -8.5f, -4f, 1f)
-                addCypressTree(b, -11.5f, -10f, 1.25f)
-                addCypressTree(b, -14.5f, 6f, 1.45f)
-                addCypressTree(b, -20.0f, 0f, 1.7f)
-                addCypressTree(b, 11.8f, -4f, 1.3f)
-                addCypressTree(b, 15.2f, 10f, 1.55f)
-                addCypressTree(b, 21.0f, -9f, 1.6f)
-                // Roadside Chalus kababi/rest stop + fruit stand
-                addShopUnit(b, isLeft = true, z = -2f, awningR = 0.76f, awningG = 0.14f, awningB = 0.14f, wallR = 0.74f, wallG = 0.68f, wallB = 0.60f, hasFruits = false, hasTires = false)
-                addShopUnit(b, isLeft = false, z = 4f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.76f, wallG = 0.74f, wallB = 0.68f, hasFruits = true, hasTires = false)
-                // Rocky cliffs flanking the mountain road
-                b.addCylinderY(-30f, -2f, 0f, 16f, 7f, 18f, 7, 0.42f, 0.40f, 0.36f)
-                b.addCylinderY(32f, -2f, -6f, 18f, 6f, 22f, 7, 0.38f, 0.39f, 0.35f)
+                addCypressTree(b, -11.5f, -10f, 1.20f + v * 0.10f)
+                addCypressTree(b, -14.5f, 6f, 1.40f + (3 - v) * 0.08f)
+                addCypressTree(b, -20.0f, 0f, 1.65f)
+                addCypressTree(b, 11.8f, -4f, 1.25f)
+                addCypressTree(b, 15.2f, 10f, 1.50f)
+                addCypressTree(b, 21.0f, -9f, 1.60f)
+                when (v) {
+                    0 -> addShopUnit(b, isLeft = true, z = -2f, awningR = 0.76f, awningG = 0.14f, awningB = 0.14f, wallR = 0.74f, wallG = 0.68f, wallB = 0.60f, hasFruits = false, hasTires = false)
+                    1 -> addShopUnit(b, isLeft = false, z = 4f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.78f, wallG = 0.74f, wallB = 0.66f, hasFruits = true, hasTires = false)
+                    2 -> {
+                        // Northern Iranian pitched-roof mountain villa
+                        addApartmentBuilding(b, -22f, 4f, 9f, 7.5f, 8f, 0.84f, 0.78f, 0.68f, true, roofStyle = 0)
+                        b.addCylinderY(-22f, 11.2f, 4f, 7.2f, 0.6f, 3.2f, 4, 0.68f, 0.22f, 0.18f)
+                        addShopUnit(b, isLeft = false, z = -5f, awningR = 0.36f, awningG = 0.18f, awningB = 0.08f, wallR = 0.76f, wallG = 0.68f, wallB = 0.58f, hasFruits = false, hasTires = false)
+                    }
+                    else -> {
+                        addApartmentBuilding(b, 23f, -2f, 10f, 8.5f, 9f, 0.76f, 0.66f, 0.54f, true, roofStyle = 0)
+                        b.addCylinderY(23f, 12.7f, -2f, 7.8f, 0.6f, 3.4f, 4, 0.22f, 0.42f, 0.32f)
+                    }
+                }
+                // Varied rocky cliffs flanking the mountain road
+                val rockH = 15f + v * 5f
+                b.addCylinderY(-30f, -2f, 0f, 15f + v * 1.5f, 6f, rockH, 7, 0.40f + v * 0.02f, 0.39f, 0.34f)
+                b.addCylinderY(32f, -2f, -6f, 17f, 5.5f, 22f - v * 2.5f, 7, 0.36f, 0.38f + v * 0.015f, 0.33f)
             }
 
             IranEnvironment.MARANJAB_DESERT -> {
                 addLampPost(b, -8.4f, 0f, 1f)
-                // Desert town oasis shops & bus stop
-                addShopUnit(b, isLeft = true, z = -8f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.78f, wallG = 0.62f, wallB = 0.44f, hasFruits = true, hasTires = false)
-                addBusStop(b, isLeft = false, z = 6f)
-                addShopUnit(b, isLeft = false, z = -10f, awningR = 0.36f, awningG = 0.18f, awningB = 0.06f, wallR = 0.76f, wallG = 0.60f, wallB = 0.42f, hasFruits = false, hasTires = false)
-                // Traditional Persian mud-brick windcatchers (بادگیر)
-                addBadgir(b, -23f, -4f)
-                addBadgir(b, 26f, 9f)
-                // Oasis palm trees
-                addPalmTree(b, -12.6f, 9f)
-                addPalmTree(b, 12.8f, -3f)
-                addPalmTree(b, 18f, 13f)
+                when (v) {
+                    0 -> {
+                        addShopUnit(b, isLeft = true, z = -8f, awningR = 0.12f, awningG = 0.58f, awningB = 0.28f, wallR = 0.80f, wallG = 0.62f, wallB = 0.44f, hasFruits = true, hasTires = false)
+                        addBusStop(b, isLeft = false, z = 6f)
+                        addBadgir(b, -23f, 6f, heightScale = 1.0f)
+                    }
+                    1 -> {
+                        addShopUnit(b, isLeft = false, z = -10f, awningR = 0.36f, awningG = 0.18f, awningB = 0.06f, wallR = 0.78f, wallG = 0.60f, wallB = 0.42f, hasFruits = false, hasTires = false)
+                        addBadgir(b, 25f, 8f, heightScale = 1.25f)
+                        addDesertDome(b, -24f, -3f, 1.15f)
+                    }
+                    2 -> {
+                        addShopUnit(b, isLeft = true, z = 2f, awningR = 0.76f, awningG = 0.36f, awningB = 0.10f, wallR = 0.82f, wallG = 0.66f, wallB = 0.48f, hasFruits = false, hasTires = false)
+                        addDesertDome(b, 23f, -6f, 0.95f)
+                        addBadgir(b, -26f, -12f, heightScale = 0.9f)
+                    }
+                    else -> {
+                        addBusStop(b, isLeft = true, z = -4f)
+                        addBadgir(b, -24f, 10f, heightScale = 1.35f)
+                        addBadgir(b, 26f, -2f, heightScale = 1.05f)
+                    }
+                }
+                // Oasis palm trees varied by block
+                addPalmTree(b, -12.6f, if (v % 2 == 0) 9f else -11f)
+                addPalmTree(b, 12.8f, if (v % 2 == 0) -3f else 11f)
+                addPalmTree(b, 18f, 13f - v * 3f)
                 // Creator billboard pole
                 b.addCylinderY(-11.4f, 0.20f, 16f, 0.16f, 0.14f, 4.6f, 8, 0.46f, 0.50f, 0.56f)
             }
@@ -215,47 +293,72 @@ object WorldMeshFactory {
         return b.build()
     }
 
-    /** Crisp Persian textured signboards mapped to each repeating road segment */
+    /** Crisp Persian textured signboards mapped strictly to each matching variant */
     fun signPlacements(env: IranEnvironment, segmentIdx: Int): List<SignPlacement> {
         val list = ArrayList<SignPlacement>()
+        val v = segVariant(segmentIdx)
         when (env) {
             IranEnvironment.TEHRAN_HEMMAT -> {
-                // Alternating rich variety of authentic Iranian shop signs facing oncoming driver (+Z)
-                val even = segmentIdx % 2 == 0
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, -10.8f, 3.85f, -8.5f, 3.5f, 1.1f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.BUS_STOP, -9.2f, 2.75f, 4.1f, 1.5f, 1.05f))
-                list.add(
-                    SignPlacement(
-                        if (even) PersianSignRenderer.SignId.SHOP_BAKERY else PersianSignRenderer.SignId.SHOP_PHARMACY,
-                        -10.8f, 3.85f, 15.0f, 3.5f, 1.1f,
-                    )
-                )
-                list.add(
-                    SignPlacement(
-                        if (even) PersianSignRenderer.SignId.SHOP_SUPERMARKET else PersianSignRenderer.SignId.SHOP_COFFEE,
-                        10.8f, 3.85f, -9.5f, 3.5f, 1.1f,
-                    )
-                )
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_KABABI, 10.8f, 3.85f, 2.5f, 3.5f, 1.1f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_MECHANIC, 10.8f, 3.85f, 15.0f, 3.6f, 1.12f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.STREET_SPEED, 8.6f, 2.75f, -5.4f, 1.25f, 1.25f))
-                if (segmentIdx % 2 == 0) {
-                    list.add(SignPlacement(PersianSignRenderer.SignId.STREET_CREATOR, -11.4f, 5.15f, 17.70f, 4.6f, 1.45f))
-                } else {
-                    list.add(SignPlacement(PersianSignRenderer.SignId.STREET_HEMMAT, -11.4f, 5.05f, 17.70f, 3.4f, 1.40f))
+                when (v) {
+                    0 -> {
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, -10.8f, 3.85f, -8.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.BUS_STOP, -9.2f, 2.75f, 4.18f, 1.52f, 1.06f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_BAKERY, -10.8f, 3.85f, 15.15f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_SUPERMARKET, 10.8f, 3.85f, -9.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_KABABI, 10.8f, 3.85f, 2.65f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_MECHANIC, 10.8f, 3.85f, 15.15f, 3.60f, 1.14f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_SPEED, 8.6f, 2.75f, -5.36f, 1.25f, 1.25f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_CREATOR, -11.4f, 5.15f, 17.75f, 4.65f, 1.48f))
+                    }
+                    1 -> {
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_BAKERY, -10.8f, 3.85f, -8.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_COFFEE, -10.8f, 3.85f, 15.15f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_PHARMACY, 10.8f, 3.85f, -9.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_MECHANIC, 10.8f, 3.85f, 15.15f, 3.60f, 1.14f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_HEMMAT, -11.4f, 5.05f, 17.75f, 3.45f, 1.42f))
+                    }
+                    2 -> {
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_SUPERMARKET, -10.8f, 3.85f, -8.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_KABABI, -10.8f, 3.85f, 15.15f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, 10.8f, 3.85f, -9.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.BUS_STOP, 9.2f, 2.75f, 4.18f, 1.52f, 1.06f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_BAKERY, 10.8f, 3.85f, 15.15f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_SPEED, 8.6f, 2.75f, -5.36f, 1.25f, 1.25f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_CREATOR, -11.4f, 5.15f, 17.75f, 4.65f, 1.48f))
+                    }
+                    else -> {
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_PHARMACY, -10.8f, 3.85f, -8.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_MECHANIC, -10.8f, 3.85f, 15.15f, 3.60f, 1.14f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_COFFEE, 10.8f, 3.85f, -9.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_SUPERMARKET, 10.8f, 3.85f, 15.15f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_HEMMAT, -11.4f, 5.05f, 17.75f, 3.45f, 1.42f))
+                    }
                 }
             }
 
             IranEnvironment.CHALUS_ROAD -> {
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_KABABI, -10.8f, 3.85f, 0.55f, 3.5f, 1.1f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, 10.8f, 3.85f, 6.55f, 3.5f, 1.1f))
+                when (v) {
+                    0 -> list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_KABABI, -10.8f, 3.85f, 0.65f, 3.55f, 1.12f))
+                    1 -> list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, 10.8f, 3.85f, 6.65f, 3.55f, 1.12f))
+                    2 -> list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_COFFEE, 10.8f, 3.85f, -2.35f, 3.55f, 1.12f))
+                    else -> Unit
+                }
             }
 
             IranEnvironment.MARANJAB_DESERT -> {
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, -10.8f, 3.85f, -5.45f, 3.5f, 1.1f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.BUS_STOP, 9.2f, 2.75f, 8.60f, 1.5f, 1.05f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_COFFEE, 10.8f, 3.85f, -7.45f, 3.5f, 1.1f))
-                list.add(SignPlacement(PersianSignRenderer.SignId.STREET_CREATOR, -11.4f, 5.15f, 16.20f, 4.6f, 1.45f))
+                when (v) {
+                    0 -> {
+                        list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_FRUIT, -10.8f, 3.85f, -5.35f, 3.55f, 1.12f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.BUS_STOP, 9.2f, 2.75f, 8.68f, 1.52f, 1.06f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_CREATOR, -11.4f, 5.15f, 16.25f, 4.65f, 1.48f))
+                    }
+                    1 -> list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_COFFEE, 10.8f, 3.85f, -7.35f, 3.55f, 1.12f))
+                    2 -> list.add(SignPlacement(PersianSignRenderer.SignId.SHOP_BAKERY, -10.8f, 3.85f, 4.65f, 3.55f, 1.12f))
+                    else -> {
+                        list.add(SignPlacement(PersianSignRenderer.SignId.BUS_STOP, -9.2f, 2.75f, -1.32f, 1.52f, 1.06f))
+                        list.add(SignPlacement(PersianSignRenderer.SignId.STREET_CREATOR, -11.4f, 5.15f, 16.25f, 4.65f, 1.48f))
+                    }
+                }
             }
         }
         return list
@@ -266,15 +369,19 @@ object WorldMeshFactory {
         return when (env) {
             IranEnvironment.TEHRAN_HEMMAT -> listOf(
                 PedestrianPlacement(-9.4f, -14f, 0, 1f, 1.15f, 0.0f),
-                PedestrianPlacement(-10.1f, 0.5f, 1, -1f, 0.95f, 1.6f),
-                PedestrianPlacement(-9.3f, 9f, 3, 1f, 1.25f, 3.1f),
-                PedestrianPlacement(9.4f, -6f, 2, -1f, 1.10f, 0.8f),
-                PedestrianPlacement(10.0f, 5.5f, 4, 1f, 1.05f, 2.4f),
-                PedestrianPlacement(9.5f, 16f, 0, -1f, 1.20f, 4.2f),
+                PedestrianPlacement(-10.1f, -3.5f, 1, -1f, 0.95f, 1.6f),
+                PedestrianPlacement(-9.3f, 7.5f, 3, 1f, 1.25f, 3.1f),
+                PedestrianPlacement(-10.0f, 15.5f, 6, -1f, 1.08f, 4.9f),
+                PedestrianPlacement(9.4f, -11f, 2, -1f, 1.10f, 0.8f),
+                PedestrianPlacement(10.0f, 1.5f, 4, 1f, 1.05f, 2.4f),
+                PedestrianPlacement(9.5f, 10.5f, 5, -1f, 1.20f, 4.2f),
+                PedestrianPlacement(10.2f, 17f, 7, 1f, 0.92f, 5.5f),
             )
             IranEnvironment.MARANJAB_DESERT -> listOf(
-                PedestrianPlacement(-9.5f, -4f, 1, 1f, 0.95f, 0.5f),
+                PedestrianPlacement(-9.5f, -6f, 1, 1f, 0.95f, 0.5f),
+                PedestrianPlacement(-9.8f, 11f, 5, -1f, 1.02f, 3.4f),
                 PedestrianPlacement(9.5f, 7f, 3, -1f, 1.0f, 2.1f),
+                PedestrianPlacement(9.9f, -10f, 4, 1f, 0.96f, 1.2f),
             )
             IranEnvironment.CHALUS_ROAD -> emptyList()
         }
@@ -325,6 +432,70 @@ object WorldMeshFactory {
         return b.build()
     }
 
+    /** Deep cracked asphalt pothole crater (flat hazard resting on curved road surface) */
+    fun buildPotholeMesh(): GpuMesh {
+        val b = MeshBuilder()
+        // Outer pale cracked concrete/dust halo rim
+        b.addCylinderY(0f, 0.012f, 0f, 1.24f, 1.18f, 0.022f, 14, 0.52f, 0.50f, 0.46f)
+        // Secondary jagged dark asphalt edge
+        b.addCylinderY(0.10f, 0.020f, -0.06f, 0.96f, 0.92f, 0.020f, 12, 0.14f, 0.13f, 0.12f)
+        // Deep crater cavity core (pitch-dark brown-black pit)
+        b.addCylinderY(-0.04f, 0.028f, 0.04f, 0.72f, 0.68f, 0.018f, 12, 0.03f, 0.028f, 0.026f)
+        // Subtle scattered broken gravel chunks around the rim
+        b.addBox(-0.98f, 0.055f, 0.46f, 0.22f, 0.08f, 0.18f, 0.44f, 0.42f, 0.40f)
+        b.addBox(0.90f, 0.050f, -0.52f, 0.20f, 0.07f, 0.16f, 0.46f, 0.44f, 0.41f)
+        b.addBox(0.45f, 0.052f, 0.88f, 0.18f, 0.07f, 0.20f, 0.38f, 0.36f, 0.34f)
+        return b.build()
+    }
+
+    /** Iranian orange-and-white striped roadwork barricade with cones, flashing beacons & sign backing */
+    fun buildRoadworkBarricadeMesh(): GpuMesh {
+        val b = MeshBuilder()
+        // Steel legs
+        b.addBox(-1.05f, 0.62f, 0f, 0.12f, 1.24f, 0.14f, 0.28f, 0.30f, 0.34f)
+        b.addBox(1.05f, 0.62f, 0f, 0.12f, 1.24f, 0.14f, 0.28f, 0.30f, 0.34f)
+        b.addBox(-1.05f, 0.06f, 0f, 0.20f, 0.10f, 0.75f, 0.22f, 0.24f, 0.28f)
+        b.addBox(1.05f, 0.06f, 0f, 0.20f, 0.10f, 0.75f, 0.22f, 0.24f, 0.28f)
+
+        // Striped orange/white top & bottom warning bars
+        for (s in -2..2) {
+            val isOrange = s % 2 == 0
+            val r = if (isOrange) 0.98f else 0.96f
+            val g = if (isOrange) 0.40f else 0.96f
+            val bl = if (isOrange) 0.04f else 0.96f
+            b.addBox(s * 0.44f, 1.00f, 0.05f, 0.44f, 0.28f, 0.10f, r, g, bl, if (isOrange) 0.16f else 0.05f)
+            b.addBox(s * 0.44f, 0.52f, 0.05f, 0.44f, 0.24f, 0.10f, r, g, bl, if (isOrange) 0.12f else 0.04f)
+        }
+
+        // Steel center pole + backing plate for crisp Persian "تعمیرات خیابان" sign at y = 1.98, z = 0.08
+        b.addCylinderY(0f, 1.05f, -0.02f, 0.07f, 0.06f, 1.02f, 8, 0.54f, 0.58f, 0.64f)
+        b.addBox(0f, 1.98f, 0.02f, 2.38f, 0.98f, 0.10f, 0.92f, 0.74f, 0.08f, 0.15f)
+
+        // Glowing amber hazard beacons atop barricade posts
+        b.addCylinderY(-1.05f, 1.24f, 0f, 0.14f, 0.12f, 0.24f, 10, 1.0f, 0.68f, 0.06f, 0.95f)
+        b.addCylinderY(1.05f, 1.24f, 0f, 0.14f, 0.12f, 0.24f, 10, 1.0f, 0.68f, 0.06f, 0.95f)
+
+        // Pair of flanking orange/white reflective traffic cones
+        for (cx in listOf(-1.38f, 1.38f)) {
+            b.addBox(cx, 0.04f, 0.58f, 0.48f, 0.08f, 0.48f, 0.14f, 0.14f, 0.16f)
+            b.addCylinderY(cx, 0.08f, 0.58f, 0.20f, 0.12f, 0.30f, 12, 0.98f, 0.36f, 0.04f, 0.14f)
+            b.addCylinderY(cx, 0.38f, 0.58f, 0.12f, 0.085f, 0.16f, 12, 0.96f, 0.96f, 0.98f, 0.22f)
+            b.addCylinderY(cx, 0.54f, 0.58f, 0.085f, 0.035f, 0.24f, 12, 0.98f, 0.36f, 0.04f, 0.14f)
+        }
+        return b.build()
+    }
+
+    /** Crisp white Iranian zebra crosswalk stripes across the 4-lane highway */
+    fun buildCrosswalkMesh(): GpuMesh {
+        val b = MeshBuilder()
+        var x = -HALF_ROAD + 1.0f
+        while (x <= HALF_ROAD - 1.0f) {
+            b.addQuad(x - 0.34f, 0.022f, 1.65f, x + 0.34f, 0.022f, 1.65f, x + 0.34f, 0.022f, -1.65f, x - 0.34f, 0.022f, -1.65f, 0.94f, 0.95f, 0.96f, 0.12f)
+            x += 1.38f
+        }
+        return b.build()
+    }
+
     /** Authentic Iranian storefront unit with glowing display window, striped awning, sign mount, fruits/tires */
     private fun addShopUnit(
         b: MeshBuilder,
@@ -365,18 +536,18 @@ object WorldMeshFactory {
 
         // Extra Iranian sidewalk props!
         if (hasFruits) {
-            // Wooden fruit crates stacked outside the میوه فروشی
-            val cxCrate = frontX + outSign * 0.72f
-            b.addBox(cxCrate, 0.45f, z - 1.7f, 0.9f, 0.5f, 1.3f, 0.52f, 0.34f, 0.18f)
-            b.addBox(cxCrate, 0.74f, z - 1.7f, 0.82f, 0.22f, 1.2f, 0.92f, 0.16f, 0.14f) // Red apples
-            b.addBox(cxCrate, 0.45f, z - 0.1f, 0.9f, 0.5f, 1.3f, 0.52f, 0.34f, 0.18f)
-            b.addBox(cxCrate, 0.74f, z - 0.1f, 0.82f, 0.22f, 1.2f, 0.96f, 0.54f, 0.08f) // Oranges
-            b.addBox(cxCrate, 0.45f, z + 1.5f, 0.9f, 0.5f, 1.3f, 0.52f, 0.34f, 0.18f)
-            b.addBox(cxCrate, 0.74f, z + 1.5f, 0.82f, 0.22f, 1.2f, 0.18f, 0.62f, 0.20f) // Watermelons
+            // Colorful wooden fruit crates clearly visible along the sidewalk facing the road
+            val cxCrate = frontX + outSign * 1.15f
+            b.addBox(cxCrate, 0.48f, z - 1.75f, 1.05f, 0.56f, 1.35f, 0.54f, 0.34f, 0.16f)
+            b.addBox(cxCrate, 0.80f, z - 1.75f, 0.96f, 0.26f, 1.24f, 0.96f, 0.14f, 0.14f) // Red apples
+            b.addBox(cxCrate, 0.48f, z - 0.15f, 1.05f, 0.56f, 1.35f, 0.54f, 0.34f, 0.16f)
+            b.addBox(cxCrate, 0.80f, z - 0.15f, 0.96f, 0.26f, 1.24f, 0.98f, 0.54f, 0.06f) // Oranges
+            b.addBox(cxCrate, 0.48f, z + 1.45f, 1.05f, 0.56f, 1.35f, 0.54f, 0.34f, 0.16f)
+            b.addBox(cxCrate, 0.80f, z + 1.45f, 0.96f, 0.26f, 1.24f, 0.14f, 0.66f, 0.20f) // Watermelons
         }
         if (hasTires) {
             // Stacked black rubber tires outside مکانیکی و پنچرگیری
-            val tx = frontX + outSign * 0.85f
+            val tx = frontX + outSign * 0.90f
             b.addCylinderY(tx, 0.21f, z - 1.6f, 0.38f, 0.38f, 0.26f, 14, 0.10f, 0.10f, 0.12f)
             b.addCylinderY(tx, 0.47f, z - 1.6f, 0.38f, 0.38f, 0.26f, 14, 0.10f, 0.10f, 0.12f)
             b.addCylinderY(tx, 0.73f, z - 1.6f, 0.38f, 0.38f, 0.26f, 14, 0.10f, 0.10f, 0.12f)
@@ -404,7 +575,7 @@ object WorldMeshFactory {
         b.addBox(sx - outSign * 0.4f, 0.64f, z, 0.56f, 0.10f, 3.0f, 0.58f, 0.38f, 0.20f)
         b.addBox(sx - outSign * 0.4f, 0.42f, z - 1.2f, 0.10f, 0.42f, 0.10f, 0.24f, 0.26f, 0.30f)
         b.addBox(sx - outSign * 0.4f, 0.42f, z + 1.2f, 0.10f, 0.42f, 0.10f, 0.24f, 0.26f, 0.30f)
-        // Tall bus stop sign pole backing (Persian sign texture drawn at poleX, y=2.75, z+2.5..2.6)
+        // Tall bus stop sign pole backing (Persian sign texture drawn at poleX, y=2.75, z+2.5..2.68)
         b.addCylinderY(poleX, 0.20f, z + 2.5f, 0.07f, 0.06f, 2.55f, 8, 0.72f, 0.76f, 0.82f)
         b.addBox(poleX, 2.75f, z + 2.5f, 1.58f, 1.12f, 0.12f, 0.04f, 0.42f, 0.72f)
     }
@@ -421,15 +592,44 @@ object WorldMeshFactory {
         w: Float, h: Float, d: Float,
         r: Float, g: Float, bl: Float,
         warmWindows: Boolean,
+        roofStyle: Int = 0,
     ) {
         b.addBox(x, h * 0.5f, z, w, h, d, r, g, bl)
+        // Contrasting cornice parapet rim
+        b.addBox(x, h + 0.35f, z, w + 0.5f, 0.7f, d + 0.5f, r * 0.78f, g * 0.78f, bl * 0.80f)
+
+        // Distinct architectural rooflines (penthouse, mechanical deck, antenna spire)
+        when (roofStyle) {
+            1 -> {
+                b.addBox(x, h + 1.8f, z - d * 0.12f, w * 0.56f, 2.4f, d * 0.54f, r * 0.86f, g * 0.86f, bl * 0.88f)
+                b.addBox(x + w * 0.25f, h + 1.3f, z + d * 0.25f, 1.6f, 1.4f, 1.6f, 0.72f, 0.76f, 0.80f)
+            }
+            2 -> {
+                b.addBox(x, h + 2.5f, z, w * 0.72f, 3.8f, d * 0.72f, r * 0.82f, g * 0.86f, bl * 0.90f)
+                b.addBox(x, h + 4.6f, z, w * 0.76f, 0.4f, d * 0.76f, 0.98f, 0.84f, 0.46f, 0.75f)
+                b.addCylinderY(x, h + 4.4f, z, 0.22f, 0.08f, 7.5f, 8, 0.78f, 0.82f, 0.88f)
+                b.addCylinderY(x, h + 11.9f, z, 0.28f, 0.10f, 0.6f, 8, 1.0f, 0.22f, 0.20f, 1.0f)
+            }
+        }
+
         if (warmWindows) {
-            val rows = (h / 5.5f).toInt().coerceAtMost(5)
+            val rows = (h / 4.8f).toInt().coerceIn(2, 8)
             val faceX = if (x < 0) x + w * 0.5f + 0.08f else x - w * 0.5f - 0.08f
+            val frontZ = z + d * 0.5f + 0.08f
             for (row in 1..rows) {
-                val wy = row * 4.5f
-                b.addBox(faceX, wy, z - d * 0.22f, 0.12f, 1.4f, 1.6f, 1.0f, 0.80f, 0.42f, 0.85f)
-                b.addBox(faceX, wy, z + d * 0.22f, 0.12f, 1.4f, 1.6f, 1.0f, 0.76f, 0.38f, 0.65f)
+                val wy = row * 4.2f
+                if (wy > h - 1.4f) continue
+                val litA = (row + (x.toInt())) % 3 != 0
+                val wr = if (litA) 1.0f else 0.26f
+                val wg = if (litA) 0.82f else 0.34f
+                val wb = if (litA) 0.44f else 0.46f
+                val em = if (litA) 0.78f else 0.12f
+                // Road-facing side windows
+                b.addBox(faceX, wy, z - d * 0.24f, 0.12f, 1.4f, 1.7f, wr, wg, wb, em)
+                b.addBox(faceX, wy, z + d * 0.24f, 0.12f, 1.4f, 1.7f, 1.0f, 0.76f, 0.40f, 0.58f)
+                // Forward-facing (+Z) windows visible from oncoming car!
+                b.addBox(x - w * 0.24f, wy, frontZ, 1.7f, 1.35f, 0.12f, 1.0f, 0.80f, 0.42f, 0.65f)
+                b.addBox(x + w * 0.24f, wy, frontZ, 1.7f, 1.35f, 0.12f, wr, wg, wb, em)
             }
         }
     }
@@ -449,13 +649,22 @@ object WorldMeshFactory {
         }
     }
 
-    private fun addBadgir(b: MeshBuilder, x: Float, z: Float) {
-        val mr = 0.76f; val mg = 0.54f; val mb = 0.34f
+    private fun addBadgir(b: MeshBuilder, x: Float, z: Float, heightScale: Float = 1f) {
+        val mr = 0.78f; val mg = 0.56f; val mb = 0.35f
+        val towerH = 7.6f * heightScale
         b.addBox(x, 2.8f, z, 10f, 5.6f, 9f, mr, mg, mb)
-        b.addBox(x, 8.8f, z, 3.6f, 7.6f, 3.2f, mr * 1.05f, mg * 1.05f, mb * 1.02f)
-        b.addBox(x - 0.8f, 10.6f, z + 1.65f, 0.35f, 3.2f, 0.1f, 0.20f, 0.12f, 0.08f)
-        b.addBox(x, 10.6f, z + 1.65f, 0.35f, 3.2f, 0.1f, 0.20f, 0.12f, 0.08f)
-        b.addBox(x + 0.8f, 10.6f, z + 1.65f, 0.35f, 3.2f, 0.1f, 0.20f, 0.12f, 0.08f)
-        b.addBox(x, 12.8f, z, 4.1f, 0.5f, 3.7f, mr * 0.9f, mg * 0.9f, mb * 0.9f)
+        b.addBox(x, 5.6f + towerH * 0.5f - 0.6f, z, 3.6f, towerH, 3.2f, mr * 1.05f, mg * 1.05f, mb * 1.02f)
+        val slotY = 5.6f + towerH * 0.65f
+        b.addBox(x - 0.8f, slotY, z + 1.65f, 0.35f, 3.0f, 0.1f, 0.20f, 0.12f, 0.08f)
+        b.addBox(x, slotY, z + 1.65f, 0.35f, 3.0f, 0.1f, 0.20f, 0.12f, 0.08f)
+        b.addBox(x + 0.8f, slotY, z + 1.65f, 0.35f, 3.0f, 0.1f, 0.20f, 0.12f, 0.08f)
+        b.addBox(x, 5.2f + towerH, z, 4.1f, 0.5f, 3.7f, mr * 0.9f, mg * 0.9f, mb * 0.9f)
+    }
+
+    private fun addDesertDome(b: MeshBuilder, x: Float, z: Float, scale: Float) {
+        val mr = 0.82f; val mg = 0.64f; val mb = 0.44f
+        b.addBox(x, 2.4f * scale, z, 9f * scale, 4.8f * scale, 8.5f * scale, mr, mg, mb)
+        b.addCylinderY(x, 4.8f * scale, z, 3.2f * scale, 1.9f * scale, 2.4f * scale, 14, mr * 1.04f, mg * 1.02f, mb * 0.98f)
+        b.addCylinderY(x, 7.2f * scale, z, 1.9f * scale, 0.18f * scale, 1.6f * scale, 14, 0.12f, 0.64f, 0.60f)
     }
 }

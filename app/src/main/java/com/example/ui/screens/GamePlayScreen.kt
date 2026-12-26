@@ -132,10 +132,12 @@ fun GamePlayScreen(
     }
 
     var visiblePopup by remember { mutableStateOf<String?>(null) }
+    var visiblePopupPenalty by remember { mutableStateOf(false) }
     LaunchedEffect(hud.popupToken) {
         if (hud.popupText != null) {
             visiblePopup = hud.popupText
-            delay(1150)
+            visiblePopupPenalty = hud.popupIsPenalty
+            delay(if (hud.popupIsPenalty) 1400 else 1150)
             visiblePopup = null
         }
     }
@@ -251,34 +253,61 @@ fun GamePlayScreen(
                         diameter = 114.dp,
                     )
 
-                    // Nitro gauge
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = GlassCard,
-                        border = BorderStroke(1.dp, AsphaltStroke),
-                        modifier = Modifier.width(150.dp),
+                    // Nitro gauge + live road slope indicator (سربالایی / سرپایینی)
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = GlassCard,
+                            border = BorderStroke(1.dp, AsphaltStroke),
+                            modifier = Modifier.width(150.dp),
                         ) {
-                            Icon(Icons.Rounded.Bolt, null, tint = Firoozeh, modifier = Modifier.size(16.dp))
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(8.dp)
-                                    .clip(CircleShape)
-                                    .background(AsphaltElevated),
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
                             ) {
+                                Icon(Icons.Rounded.Bolt, null, tint = Firoozeh, modifier = Modifier.size(16.dp))
                                 Box(
                                     modifier = Modifier
-                                        .fillMaxHeight()
-                                        .fillMaxWidth(hud.nitro.coerceIn(0f, 1f))
+                                        .weight(1f)
+                                        .height(8.dp)
                                         .clip(CircleShape)
-                                        .background(
-                                            Brush.horizontalGradient(listOf(Firoozeh, Color(0xFF4CC9F0)))
-                                        )
+                                        .background(AsphaltElevated),
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxHeight()
+                                            .fillMaxWidth(hud.nitro.coerceIn(0f, 1f))
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.horizontalGradient(listOf(Firoozeh, Color(0xFF4CC9F0)))
+                                            )
+                                    )
+                                }
+                            }
+                        }
+
+                        if (kotlin.math.abs(hud.slopePercent) >= 3 && hud.phase == GamePhase.RUNNING) {
+                            val uphill = hud.slopePercent > 0
+                            val slopeTint = if (uphill) SaffronGold else Firoozeh
+                            Surface(
+                                shape = CircleShape,
+                                color = GlassCard,
+                                border = BorderStroke(1.dp, slopeTint.copy(alpha = 0.7f)),
+                            ) {
+                                Text(
+                                    text = if (uphill) {
+                                        "سربالایی ▲ ${hud.slopePercent.toPersianDigits()}٪"
+                                    } else {
+                                        "سرپایینی ▼ ${(-hud.slopePercent).toPersianDigits()}٪"
+                                    },
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = slopeTint,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                 )
                             }
                         }
@@ -311,14 +340,15 @@ fun GamePlayScreen(
                         enter = fadeIn() + scaleIn(initialScale = 0.82f),
                         exit = fadeOut(),
                     ) {
+                        val accent = if (visiblePopupPenalty) BrakeRed else SaffronGold
                         Surface(
                             shape = RoundedCornerShape(14.dp),
-                            color = GlassCard,
-                            border = BorderStroke(1.5.dp, SaffronGold),
+                            color = if (visiblePopupPenalty) BrakeRed.copy(alpha = 0.90f) else GlassCard,
+                            border = BorderStroke(1.5.dp, if (visiblePopupPenalty) Color.White else accent),
                         ) {
                             Text(
                                 text = (visiblePopup ?: "").toPersianDigits(),
-                                color = SaffronGold,
+                                color = if (visiblePopupPenalty) Color.White else accent,
                                 fontSize = 18.sp,
                                 fontWeight = FontWeight.ExtraBold,
                                 modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
