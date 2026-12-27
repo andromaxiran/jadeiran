@@ -140,6 +140,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
                         onSelectControlMode = { viewModel.setControlMode(it) },
                         onToggleSound = { viewModel.toggleSound() },
                         onToggleVibration = { viewModel.toggleVibration() },
+                        onOpenStore = { viewModel.openCoinStore() },
                         onBack = { viewModel.navigate(AppScreen.HOME) },
                     )
                 }

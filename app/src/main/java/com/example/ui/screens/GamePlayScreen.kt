@@ -26,8 +26,10 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
@@ -416,27 +418,39 @@ fun GamePlayScreen(
             }
         }
 
-        // PAUSE Overlay
+        // PAUSE Overlay (responsive for both portrait and short landscape screens)
         if (hud.phase == GamePhase.PAUSED) {
-            Box(
-                modifier = Modifier.fillMaxSize().background(GlassDark),
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GlassDark)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
                 contentAlignment = Alignment.Center,
             ) {
+                val isShortLandscape = maxHeight < 460.dp && maxWidth > maxHeight
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = AsphaltElevated,
                     border = BorderStroke(1.dp, AsphaltStroke),
-                    modifier = Modifier.padding(24.dp).width(310.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = 12.dp)
+                        .width(if (isShortLandscape) 400.dp else 310.dp),
                 ) {
                     Column(
-                        modifier = Modifier.padding(22.dp),
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(if (isShortLandscape) 16.dp else 22.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (isShortLandscape) 10.dp else 12.dp),
                     ) {
-                        Text("توقف بازی", style = MaterialTheme.typography.headlineMedium, color = TextPrimary)
+                        Text(
+                            "توقف بازی",
+                            style = if (isShortLandscape) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                            color = TextPrimary,
+                        )
                         Button(
                             onClick = onResume,
-                            modifier = Modifier.fillMaxWidth().height(52.dp).testTag("resume_button"),
+                            modifier = Modifier.fillMaxWidth().height(50.dp).testTag("resume_button"),
                             shape = RoundedCornerShape(14.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = Firoozeh, contentColor = AsphaltDeep),
                         ) {
@@ -444,98 +458,189 @@ fun GamePlayScreen(
                             Spacer(Modifier.width(6.dp))
                             Text("ادامه بازی", fontWeight = FontWeight.Bold)
                         }
-                        OutlinedButton(
-                            onClick = onRestart,
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, AsphaltStroke),
-                        ) {
-                            Icon(Icons.Rounded.Refresh, null, tint = SaffronGold)
-                            Spacer(Modifier.width(6.dp))
-                            Text("شروع مجدد", color = TextPrimary)
-                        }
-                        OutlinedButton(
-                            onClick = onHome,
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, AsphaltStroke),
-                        ) {
-                            Icon(Icons.Rounded.Home, null, tint = TextSecondary)
-                            Spacer(Modifier.width(6.dp))
-                            Text("بازگشت به منو", color = TextSecondary)
+                        if (isShortLandscape) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                OutlinedButton(
+                                    onClick = onRestart,
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, AsphaltStroke),
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, null, tint = SaffronGold, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("شروع مجدد", color = TextPrimary, maxLines = 1, softWrap = false)
+                                }
+                                OutlinedButton(
+                                    onClick = onHome,
+                                    modifier = Modifier.weight(1f).height(48.dp),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, AsphaltStroke),
+                                ) {
+                                    Icon(Icons.Rounded.Home, null, tint = TextSecondary, modifier = Modifier.size(18.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("منوی اصلی", color = TextSecondary, maxLines = 1, softWrap = false)
+                                }
+                            }
+                        } else {
+                            OutlinedButton(
+                                onClick = onRestart,
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, AsphaltStroke),
+                            ) {
+                                Icon(Icons.Rounded.Refresh, null, tint = SaffronGold)
+                                Spacer(Modifier.width(6.dp))
+                                Text("شروع مجدد", color = TextPrimary)
+                            }
+                            OutlinedButton(
+                                onClick = onHome,
+                                modifier = Modifier.fillMaxWidth().height(50.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, AsphaltStroke),
+                            ) {
+                                Icon(Icons.Rounded.Home, null, tint = TextSecondary)
+                                Spacer(Modifier.width(6.dp))
+                                Text("بازگشت به منو", color = TextSecondary)
+                            }
                         }
                     }
                 }
             }
         }
 
-        // GAME OVER / TIME UP Summary Overlay
+        // GAME OVER / TIME UP Summary Overlay (two-column compact card on landscape so buttons are ALWAYS visible!)
         if ((hud.phase == GamePhase.GAME_OVER || hud.phase == GamePhase.TIME_UP) && summary != null) {
-            Box(
-                modifier = Modifier.fillMaxSize().background(GlassDark),
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(GlassDark)
+                    .windowInsetsPadding(WindowInsets.safeDrawing),
                 contentAlignment = Alignment.Center,
             ) {
+                val isShortLandscape = maxHeight < 500.dp && maxWidth > maxHeight
+                val statsBox: @Composable (Modifier) -> Unit = { boxMod ->
+                    Column(
+                        modifier = boxMod
+                            .clip(RoundedCornerShape(16.dp))
+                            .background(AsphaltDeep.copy(alpha = 0.6f))
+                            .padding(if (isShortLandscape) 12.dp else 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(if (isShortLandscape) 6.dp else 8.dp),
+                    ) {
+                        SummaryRow("امتیاز نهایی", formatNumberFa(summary.score), TextPrimary)
+                        SummaryRow("سکه دریافتی", "+${formatNumberFa(summary.coinsEarned)}", SaffronGold)
+                        SummaryRow("مسافت", formatDistanceFa(summary.distanceMeters), Firoozeh)
+                        SummaryRow("سبقت نزدیک", summary.overtakes.toPersianDigits(), Firoozeh)
+                        SummaryRow("حداکثر سرعت", "${summary.maxSpeedKmh.toPersianDigits()} کیلومتر", TextPrimary)
+                    }
+                }
+
                 Surface(
-                    shape = RoundedCornerShape(26.dp),
+                    shape = RoundedCornerShape(24.dp),
                     color = AsphaltElevated,
                     border = BorderStroke(1.5.dp, if (summary.isNewRecord) SaffronGold else AsphaltStroke),
-                    modifier = Modifier.padding(24.dp).width(330.dp),
+                    modifier = Modifier
+                        .padding(horizontal = 20.dp, vertical = 10.dp)
+                        .width(if (isShortLandscape) minOf(maxWidth - 40.dp, 580.dp) else 330.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.padding(22.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Text(
-                            text = if (summary.isTimeUp) "پایان زمان!" else "تصادف!",
-                            style = MaterialTheme.typography.headlineLarge,
-                            color = if (summary.isTimeUp) SaffronGold else BrakeRed,
-                        )
-                        if (summary.isNewRecord) {
-                            Surface(shape = CircleShape, color = SaffronGold.copy(alpha = 0.2f)) {
+                    if (isShortLandscape) {
+                        Row(
+                            modifier = Modifier
+                                .verticalScroll(rememberScrollState())
+                                .padding(16.dp),
+                            horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            statsBox(Modifier.weight(1.1f))
+                            Column(
+                                modifier = Modifier.weight(0.95f),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
                                 Text(
-                                    "رکورد جدید!",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = SaffronGold,
-                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                                    text = if (summary.isTimeUp) "پایان زمان!" else "تصادف!",
+                                    style = MaterialTheme.typography.headlineMedium,
+                                    color = if (summary.isTimeUp) SaffronGold else BrakeRed,
                                 )
+                                if (summary.isNewRecord) {
+                                    Surface(shape = CircleShape, color = SaffronGold.copy(alpha = 0.2f)) {
+                                        Text(
+                                            "رکورد جدید!",
+                                            style = MaterialTheme.typography.labelMedium,
+                                            color = SaffronGold,
+                                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp),
+                                        )
+                                    }
+                                }
+                                Spacer(Modifier.height(2.dp))
+                                Button(
+                                    onClick = onRestart,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("restart_game_button"),
+                                    shape = RoundedCornerShape(14.dp),
+                                    colors = ButtonDefaults.buttonColors(containerColor = Firoozeh, contentColor = AsphaltDeep),
+                                ) {
+                                    Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("مسابقه دوباره", fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, maxLines = 1, softWrap = false)
+                                }
+                                OutlinedButton(
+                                    onClick = onHome,
+                                    modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gameover_home_button"),
+                                    shape = RoundedCornerShape(14.dp),
+                                    border = BorderStroke(1.dp, AsphaltStroke),
+                                ) {
+                                    Icon(Icons.Rounded.Home, null, tint = TextSecondary, modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text("منوی اصلی", color = TextPrimary, maxLines = 1, softWrap = false)
+                                }
                             }
                         }
-
+                    } else {
                         Column(
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
-                                .background(AsphaltDeep.copy(alpha = 0.6f))
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                                .verticalScroll(rememberScrollState())
+                                .padding(22.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            SummaryRow("امتیاز نهایی", formatNumberFa(summary.score), TextPrimary)
-                            SummaryRow("سکه دریافتی", "+${formatNumberFa(summary.coinsEarned)}", SaffronGold)
-                            SummaryRow("مسافت", formatDistanceFa(summary.distanceMeters), Firoozeh)
-                            SummaryRow("سبقت نزدیک", summary.overtakes.toPersianDigits(), Firoozeh)
-                            SummaryRow("حداکثر سرعت", "${summary.maxSpeedKmh.toPersianDigits()} کیلومتر", TextPrimary)
-                        }
-
-                        Button(
-                            onClick = onRestart,
-                            modifier = Modifier.fillMaxWidth().height(54.dp).testTag("restart_game_button"),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Firoozeh, contentColor = AsphaltDeep),
-                        ) {
-                            Icon(Icons.Rounded.Refresh, null)
-                            Spacer(Modifier.width(6.dp))
-                            Text("مسابقه دوباره", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-                        }
-                        OutlinedButton(
-                            onClick = onHome,
-                            modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gameover_home_button"),
-                            shape = RoundedCornerShape(14.dp),
-                            border = BorderStroke(1.dp, AsphaltStroke),
-                        ) {
-                            Icon(Icons.Rounded.Home, null, tint = TextSecondary)
-                            Spacer(Modifier.width(6.dp))
-                            Text("منوی اصلی", color = TextPrimary)
+                            Text(
+                                text = if (summary.isTimeUp) "پایان زمان!" else "تصادف!",
+                                style = MaterialTheme.typography.headlineLarge,
+                                color = if (summary.isTimeUp) SaffronGold else BrakeRed,
+                            )
+                            if (summary.isNewRecord) {
+                                Surface(shape = CircleShape, color = SaffronGold.copy(alpha = 0.2f)) {
+                                    Text(
+                                        "رکورد جدید!",
+                                        style = MaterialTheme.typography.labelLarge,
+                                        color = SaffronGold,
+                                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 4.dp),
+                                    )
+                                }
+                            }
+                            statsBox(Modifier.fillMaxWidth())
+                            Button(
+                                onClick = onRestart,
+                                modifier = Modifier.fillMaxWidth().height(54.dp).testTag("restart_game_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = Firoozeh, contentColor = AsphaltDeep),
+                            ) {
+                                Icon(Icons.Rounded.Refresh, null)
+                                Spacer(Modifier.width(6.dp))
+                                Text("مسابقه دوباره", fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+                            }
+                            OutlinedButton(
+                                onClick = onHome,
+                                modifier = Modifier.fillMaxWidth().height(48.dp).testTag("gameover_home_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                border = BorderStroke(1.dp, AsphaltStroke),
+                            ) {
+                                Icon(Icons.Rounded.Home, null, tint = TextSecondary)
+                                Spacer(Modifier.width(6.dp))
+                                Text("منوی اصلی", color = TextPrimary)
+                            }
                         }
                     }
                 }

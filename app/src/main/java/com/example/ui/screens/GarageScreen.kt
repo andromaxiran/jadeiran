@@ -31,6 +31,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.Tune
@@ -438,10 +439,11 @@ fun GarageScreen(
 
                 Spacer(Modifier.height(10.dp))
 
-                // Bottom action button (Buy / Select / Race Now)
+                // Bottom action button (Buy / Select / Race Now) + Coin Store shortcut
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Button(
                         onClick = {
@@ -452,7 +454,7 @@ fun GarageScreen(
                             }
                         },
                         modifier = Modifier
-                            .weight(1f)
+                            .weight(1.45f)
                             .height(54.dp)
                             .testTag("garage_primary_action_button"),
                         shape = RoundedCornerShape(16.dp),
@@ -473,16 +475,47 @@ fun GarageScreen(
                             },
                             contentDescription = null,
                         )
-                        Spacer(Modifier.width(8.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = when {
-                                !carState.unlocked -> "خرید (${formatNumberFa(car.price)} سکه)"
-                                isEquipped -> "شروع با ${car.nameFa}"
+                                !carState.unlocked -> "خرید (${formatNumberFa(car.price)})"
+                                isEquipped -> "شروع مسابقه"
                                 else -> "انتخاب خودرو"
                             },
-                            fontSize = 16.sp,
+                            fontSize = 15.sp,
                             fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
                         )
+                    }
+
+                    Surface(
+                        onClick = onOpenStore,
+                        modifier = Modifier
+                            .height(54.dp)
+                            .testTag("garage_buy_coins_button"),
+                        shape = RoundedCornerShape(16.dp),
+                        color = SaffronGold.copy(alpha = 0.14f),
+                        border = BorderStroke(1.5.dp, SaffronGold.copy(alpha = 0.75f)),
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ShoppingBag,
+                                contentDescription = "خرید سکه",
+                                tint = SaffronGold,
+                                modifier = Modifier.size(20.dp),
+                            )
+                            Text(
+                                text = "خرید سکه",
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                color = SaffronGold,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
             }

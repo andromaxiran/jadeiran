@@ -19,12 +19,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.PhoneAndroid
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.TouchApp
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -194,6 +198,7 @@ fun SettingsScreen(
     onSelectControlMode: (ControlMode) -> Unit,
     onToggleSound: () -> Unit,
     onToggleVibration: () -> Unit,
+    onOpenStore: () -> Unit,
     onBack: () -> Unit,
 ) {
     val activeControl = ControlMode.fromId(profile.controlModeId)
@@ -209,7 +214,9 @@ fun SettingsScreen(
                 .fillMaxSize()
                 .widthIn(max = 600.dp)
                 .align(Alignment.Center)
-                .padding(horizontal = 16.dp),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(
@@ -275,7 +282,54 @@ fun SettingsScreen(
                 onToggle = onToggleVibration,
             )
 
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
+            Text("فروشگاه", style = MaterialTheme.typography.titleMedium, color = SaffronGold)
+            Surface(
+                onClick = onOpenStore,
+                shape = RoundedCornerShape(16.dp),
+                color = SaffronGold.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.65f)),
+                modifier = Modifier.fillMaxWidth().testTag("settings_buy_coins_button"),
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.ShoppingBag,
+                            contentDescription = "خرید سکه",
+                            tint = SaffronGold,
+                            modifier = Modifier.size(24.dp),
+                        )
+                        Column {
+                            Text(
+                                text = "خرید سکه (کافه بازار)",
+                                style = MaterialTheme.typography.titleMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = "موجودی فعلی: ${formatNumberFa(profile.coins)} سکه",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = SaffronGold,
+                            )
+                        }
+                    }
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = SaffronGold,
+                    )
+                }
+            }
+
+            Spacer(Modifier.height(4.dp))
             Text("درباره بازی", style = MaterialTheme.typography.titleMedium, color = SaffronGold)
             Surface(
                 shape = RoundedCornerShape(16.dp),

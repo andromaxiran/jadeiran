@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.ShoppingBag
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
@@ -278,30 +279,71 @@ fun HomeScreen(
                     }
                 }
 
-                // Primary Start Race CTA
-                Button(
-                    onClick = onPlay,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(58.dp)
-                        .testTag("start_game_button"),
-                    shape = RoundedCornerShape(18.dp),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Firoozeh,
-                        contentColor = AsphaltDeep,
-                    ),
+                // Primary Start Race + Prominent Cafe Bazaar Coin Store CTA
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.PlayArrow,
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = "شروع رانندگی",
-                        fontSize = 20.sp,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
+                    Button(
+                        onClick = onPlay,
+                        modifier = Modifier
+                            .weight(1.35f)
+                            .height(58.dp)
+                            .testTag("start_game_button"),
+                        shape = RoundedCornerShape(18.dp),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Firoozeh,
+                            contentColor = AsphaltDeep,
+                        ),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.PlayArrow,
+                            contentDescription = null,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = "شروع رانندگی",
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            maxLines = 1,
+                        )
+                    }
+
+                    Surface(
+                        onClick = onOpenStore,
+                        modifier = Modifier
+                            .weight(0.95f)
+                            .height(58.dp)
+                            .testTag("home_buy_coins_button"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = SaffronGold.copy(alpha = 0.18f),
+                        border = BorderStroke(1.5.dp, SaffronGold.copy(alpha = 0.85f)),
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.Center,
+                        ) {
+                            Icon(
+                                imageVector = Icons.Rounded.ShoppingBag,
+                                contentDescription = "خرید سکه",
+                                tint = SaffronGold,
+                                modifier = Modifier.size(22.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = "خرید سکه",
+                                fontSize = 15.sp,
+                                color = SaffronGold,
+                                fontWeight = FontWeight.ExtraBold,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 }
 
                 // Rich quick navigation row (48dp+ touch targets)
