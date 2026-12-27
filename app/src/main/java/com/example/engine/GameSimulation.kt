@@ -56,6 +56,23 @@ data class HazardEntity(
     var hit: Boolean = false,
 )
 
+enum class SkyObjectType {
+    BIRD_FLOCK,
+    AIRPLANE,
+}
+
+data class SkyObjectEntity(
+    var id: Int,
+    var type: SkyObjectType,
+    var x: Float,
+    var y: Float,
+    var z: Float,
+    var vx: Float,
+    var vz: Float,
+    var flapPhase: Float = 0f,
+    var scale: Float = 1f,
+)
+
 enum class GamePhase {
     IDLE,
     RUNNING,
@@ -160,6 +177,8 @@ class GameSimulation {
     private var pickupTimer = 1.4f
     private var hazardTimer = 2.0f
     private var hazardCycle = 0
+    private var skyTimer = 9.0f
+    private var skyCycle = 0
     private var nextId = 1
     private var hudEmitAccum = 0f
     private val rng = Random(System.currentTimeMillis())
@@ -167,6 +186,7 @@ class GameSimulation {
     val traffic = ArrayList<TrafficEntity>(24)
     val pickups = ArrayList<PickupEntity>(16)
     val hazards = ArrayList<HazardEntity>(12)
+    val skyObjects = ArrayList<SkyObjectEntity>(6)
 
     // Sound / haptic callbacks
     var onCoin: (() -> Unit)? = null
@@ -232,10 +252,29 @@ class GameSimulation {
         pickupTimer = 1.2f
         hazardTimer = 1.8f
         hazardCycle = 0
+        skyTimer = 8.5f
+        skyCycle = 0
 
         synchronized(traffic) { traffic.clear() }
         synchronized(pickups) { pickups.clear() }
         synchronized(hazards) { hazards.clear() }
+        synchronized(skyObjects) {
+            skyObjects.clear()
+            // Start with a graceful flock of birds gliding across the sky so the atmosphere feels alive immediately
+            skyObjects.add(
+                SkyObjectEntity(
+                    id = nextId++,
+                    type = SkyObjectType.BIRD_FLOCK,
+                    x = -26f,
+                    y = 24f,
+                    z = -112f,
+                    vx = 9.5f,
+                    vz = 1.5f,
+                    flapPhase = rng.nextFloat() * 6.28f,
+                    scale = 1.0f,
+                )
+            )
+        }
 
         // Pre-seed a few cars, coins, and visible hazards ahead so gameplay feels rich immediately
         spawnTrafficCar(-75f)
@@ -284,6 +323,8 @@ class GameSimulation {
             cameraShake = (cameraShake - dt * 2.5f).coerceAtLeast(0f)
             return
         }
+
+        updateSkyObjects(dt)
 
         // Handle Time Attack timer
         if (mode.timeLimitSec != null) {
@@ -663,6 +704,72 @@ class GameSimulation {
                         )
                     )
                 }
+            }
+        }
+    }
+
+    private fun updateSkyObjects(dt: Float) {
+        skyTimer -= dt
+        if (skyTimer <= 0f) {
+            spawnSkyObject()
+            skyTimer = 10.5f + rng.nextFloat() * 8.5f
+        }
+        synchronized(skyObjects) {
+            val iter = skyObjects.iterator()
+            while (iter.hasNext()) {
+                val obj = iter.next()
+                obj.x += obj.vx * dt
+                obj.z += obj.vz * dt
+                if (obj.type == SkyObjectType.BIRD_FLOCK) {
+                    obj.flapPhase += dt * 7.8f
+                } else {
+                    obj.flapPhase += dt * 4.2f // blinking aviation strobe phase
+                }
+                if (abs(obj.x) > 155f || obj.z > 20f || obj.z < -260f) {
+                    iter.remove()
+                }
+            }
+        }
+    }
+
+    private fun spawnSkyObject() {
+        val fromLeft = rng.nextBoolean()
+        val isPlane = (skyCycle % 2 == 0)
+        skyCycle++
+        synchronized(skyObjects) {
+            if (skyObjects.size >= 3) return
+            if (isPlane) {
+                val startX = if (fromLeft) -135f else 135f
+                val vx = (if (fromLeft) 1f else -1f) * (16f + rng.nextFloat() * 6f)
+                skyObjects.add(
+                    SkyObjectEntity(
+                        id = nextId++,
+                        type = SkyObjectType.AIRPLANE,
+                        x = startX,
+                        y = 40f + rng.nextFloat() * 14f,
+                        z = -155f - rng.nextFloat() * 45f,
+                        vx = vx,
+                        vz = (rng.nextFloat() - 0.5f) * 2.5f,
+                        flapPhase = rng.nextFloat() * 6.28f,
+                        scale = 0.92f + rng.nextFloat() * 0.25f,
+                    )
+                )
+            } else {
+                val startX = if (fromLeft) -95f else 95f
+                val vx = (if (fromLeft) 1f else -1f) * (8.5f + rng.nextFloat() * 4.5f)
+                skyObjects.add(
+                    SkyObjectEntity(
+                        id = nextId++,
+                        type = SkyObjectType.BIRD_FLOCK,
+                        x = startX,
+                        y = 20f + rng.nextFloat() * 14f,
+                        z = -105f - rng.nextFloat() * 45f,
+                        vx = vx,
+                        vz = 1.0f + rng.nextFloat() * 2.0f,
+                        flapPhase = rng.nextFloat() * 6.28f,
+                        scale = 0.88f + rng.nextFloat() * 0.30f,
+                    )
+                )
             }
         }
     }

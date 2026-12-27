@@ -25,7 +25,9 @@ import androidx.compose.material.icons.rounded.DirectionsCar
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Route
 import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Button
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -49,8 +52,10 @@ import com.example.data.CameraMode
 import com.example.data.CarCatalog
 import com.example.data.GameMode
 import com.example.data.IranEnvironment
+import com.example.data.formatDistanceFa
 import com.example.data.formatNumberFa
 import com.example.data.local.PlayerProfileEntity
+import com.example.data.toPersianDigits
 import com.example.engine.GameSimulation
 import com.example.engine.RenderSceneMode
 import com.example.ui.AppScreen
@@ -58,6 +63,7 @@ import com.example.ui.components.CoinBadge
 import com.example.ui.components.GameGLView
 import com.example.ui.components.IranianLicensePlate
 import com.example.ui.theme.AsphaltDeep
+import com.example.ui.theme.AsphaltElevated
 import com.example.ui.theme.AsphaltStroke
 import com.example.ui.theme.Firoozeh
 import com.example.ui.theme.GlassCard
@@ -80,27 +86,27 @@ fun HomeScreen(
     val mode = GameMode.fromId(profile.selectedModeId)
 
     Box(modifier = Modifier.fillMaxSize().background(AsphaltDeep)) {
-        // Full-bleed live interactive 3D showroom background!
+        // Live 3D scenic Bam-e Tehran overlook with Milad Tower, golden sunset, parked car & standing driver!
         GameGLView(
             simulation = simulation,
-            sceneMode = RenderSceneMode.SHOWROOM,
+            sceneMode = RenderSceneMode.HOME_SCENIC,
             showroomCarKey = showroomCarKey,
-            showroomEnv = env,
+            showroomEnv = IranEnvironment.TEHRAN_HEMMAT,
             cameraMode = CameraMode.CHASE,
-            interactiveRotate = true,
+            interactiveRotate = false,
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Subtle atmospheric top/bottom scrims for crisp readability
+        // Subtle atmospheric top/bottom scrims keeping the Milad Tower + car + driver completely clear!
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(
                     Brush.verticalGradient(
-                        0.0f to AsphaltDeep.copy(alpha = 0.78f),
-                        0.28f to Color.Transparent,
-                        0.62f to Color.Transparent,
-                        1.0f to AsphaltDeep.copy(alpha = 0.94f),
+                        0.0f to AsphaltDeep.copy(alpha = 0.72f),
+                        0.22f to Color.Transparent,
+                        0.66f to Color.Transparent,
+                        1.0f to AsphaltDeep.copy(alpha = 0.90f),
                     )
                 )
         )
@@ -109,56 +115,105 @@ fun HomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 20.dp, vertical = 12.dp),
+                .padding(horizontal = 18.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Top bar: title + coins + sound toggle
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column {
-                    Text(
-                        text = "جاده ایران",
-                        style = MaterialTheme.typography.displayMedium,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.ExtraBold,
-                    )
-                    Text(
-                        text = "${env.nameFa} • ${mode.nameFa}",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = SaffronGold,
-                    )
-                    Text(
-                        text = "سازنده: احمد شمسایی",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = TextSecondary,
-                    )
-                }
-
+            // Top bar: Brand header + Coins + Sound toggle + Live compact stats strip
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.Top,
                 ) {
-                    CoinBadge(coins = profile.coins, onClick = onOpenStore)
-                    Surface(
-                        shape = CircleShape,
-                        color = GlassCard,
-                        border = BorderStroke(1.dp, AsphaltStroke),
-                    ) {
-                        IconButton(
-                            onClick = onToggleSound,
-                            modifier = Modifier.testTag("home_sound_button"),
+                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                imageVector = if (profile.soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
-                                contentDescription = "صدا",
-                                tint = if (profile.soundEnabled) Firoozeh else TextSecondary,
-                                modifier = Modifier.size(22.dp),
+                            Box(
+                                modifier = Modifier
+                                    .size(10.dp)
+                                    .clip(CircleShape)
+                                    .background(Firoozeh)
+                            )
+                            Text(
+                                text = "جاده ایران",
+                                style = MaterialTheme.typography.displayMedium,
+                                color = TextPrimary,
+                                fontWeight = FontWeight.ExtraBold,
                             )
                         }
+                        Surface(
+                            shape = CircleShape,
+                            color = GlassCard,
+                            border = BorderStroke(1.dp, SaffronGold.copy(alpha = 0.45f)),
+                        ) {
+                            Text(
+                                text = "${env.nameFa} • ${mode.nameFa}",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = SaffronGold,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp),
+                            )
+                        }
+                        Text(
+                            text = "سازنده: احمد شمسایی",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TextSecondary,
+                        )
                     }
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CoinBadge(coins = profile.coins, onClick = onOpenStore)
+                        Surface(
+                            shape = CircleShape,
+                            color = GlassCard,
+                            border = BorderStroke(1.dp, AsphaltStroke),
+                        ) {
+                            IconButton(
+                                onClick = onToggleSound,
+                                modifier = Modifier.testTag("home_sound_button"),
+                            ) {
+                                Icon(
+                                    imageVector = if (profile.soundEnabled) Icons.Rounded.VolumeUp else Icons.Rounded.VolumeOff,
+                                    contentDescription = "صدا",
+                                    tint = if (profile.soundEnabled) Firoozeh else TextSecondary,
+                                    modifier = Modifier.size(22.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // Compact live driver stats strip (real Room DB values)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    HomeStatChip(
+                        icon = Icons.Rounded.EmojiEvents,
+                        label = "رکورد",
+                        value = formatNumberFa(profile.bestScore),
+                        accent = SaffronGold,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HomeStatChip(
+                        icon = Icons.Rounded.Route,
+                        label = "مسافت",
+                        value = formatDistanceFa(profile.totalDistanceMeters),
+                        accent = Firoozeh,
+                        modifier = Modifier.weight(1f),
+                    )
+                    HomeStatChip(
+                        icon = Icons.Rounded.Speed,
+                        label = "سبقت",
+                        value = profile.totalOvertakes.toPersianDigits(),
+                        accent = Color(0xFF4CC9F0),
+                        modifier = Modifier.weight(1f),
+                    )
                 }
             }
 
@@ -168,36 +223,58 @@ fun HomeScreen(
                     .fillMaxWidth()
                     .widthIn(max = 540.dp)
                     .align(Alignment.CenterHorizontally)
-                    .padding(bottom = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .padding(bottom = 6.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                // Active car strip with authentic Iranian plate
+                // Active car card with speed bar + authentic Iranian license plate
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = GlassCard,
-                    border = BorderStroke(1.dp, AsphaltStroke),
+                    border = BorderStroke(1.dp, Firoozeh.copy(alpha = 0.35f)),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    Row(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
+                            .padding(horizontal = 14.dp, vertical = 11.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(
-                                text = car.nameFa,
-                                style = MaterialTheme.typography.titleLarge,
-                                color = TextPrimary,
-                            )
-                            Text(
-                                text = "بهترین رکورد: ${formatNumberFa(profile.bestScore)}",
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TextSecondary,
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Text(
+                                    text = car.nameFa,
+                                    style = MaterialTheme.typography.titleLarge,
+                                    color = TextPrimary,
+                                    fontWeight = FontWeight.ExtraBold,
+                                )
+                                Text(
+                                    text = "حداکثر سرعت: ${car.maxKmh.toPersianDigits()} کیلومتر",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = Firoozeh,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                            IranianLicensePlate(car = car)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(6.dp)
+                                .clip(CircleShape)
+                                .background(AsphaltElevated),
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth((car.maxKmh / 280f).coerceIn(0.25f, 1f))
+                                    .height(6.dp)
+                                    .clip(CircleShape)
+                                    .background(Brush.horizontalGradient(listOf(Firoozeh, SaffronGold))),
                             )
                         }
-                        IranianLicensePlate(car = car)
                     }
                 }
 
@@ -206,7 +283,7 @@ fun HomeScreen(
                     onClick = onPlay,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(60.dp)
+                        .height(58.dp)
                         .testTag("start_game_button"),
                     shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
@@ -227,10 +304,10 @@ fun HomeScreen(
                     )
                 }
 
-                // Quick navigation row (48dp+ touch targets)
+                // Rich quick navigation row (48dp+ touch targets)
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     QuickMenuButton(
                         label = "گاراژ",
@@ -256,11 +333,59 @@ fun HomeScreen(
                     QuickMenuButton(
                         label = "تنظیمات",
                         icon = Icons.Rounded.Settings,
-                        accent = TextSecondary,
+                        accent = Color(0xFF94A3B8),
                         onClick = { onNavigate(AppScreen.SETTINGS) },
                         modifier = Modifier.weight(1f).testTag("nav_settings_button"),
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun HomeStatChip(
+    icon: ImageVector,
+    label: String,
+    value: String,
+    accent: Color,
+    modifier: Modifier = Modifier,
+) {
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(14.dp),
+        color = GlassCard,
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(26.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = label, tint = accent, modifier = Modifier.size(15.dp))
+            }
+            Column {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextSecondary,
+                    maxLines = 1,
+                )
+                Text(
+                    text = value,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
             }
         }
     }
@@ -276,27 +401,36 @@ private fun QuickMenuButton(
 ) {
     Surface(
         onClick = onClick,
-        modifier = modifier.height(64.dp),
+        modifier = modifier.height(66.dp),
         shape = RoundedCornerShape(16.dp),
         color = GlassCard,
-        border = BorderStroke(1.dp, AsphaltStroke),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.25f)),
     ) {
         Column(
             modifier = Modifier.fillMaxSize().padding(horizontal = 4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = label,
-                tint = accent,
-                modifier = Modifier.size(22.dp),
-            )
+            Box(
+                modifier = Modifier
+                    .size(30.dp)
+                    .clip(CircleShape)
+                    .background(accent.copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    imageVector = icon,
+                    contentDescription = label,
+                    tint = accent,
+                    modifier = Modifier.size(18.dp),
+                )
+            }
             Spacer(Modifier.height(4.dp))
             Text(
                 text = label,
                 style = MaterialTheme.typography.labelMedium,
                 color = TextPrimary,
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
             )
         }

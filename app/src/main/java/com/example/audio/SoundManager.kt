@@ -77,6 +77,18 @@ class SoundManager(private val context: Context) {
     }
 
     @Synchronized
+    fun nextTrack() {
+        musicWanted = true
+        musicInForeground = true
+        if (musicTracks.isNotEmpty()) {
+            currentTrackIndex = (currentTrackIndex + 1) % musicTracks.size
+        }
+        if (enabled) {
+            playTrackAtLocked(currentTrackIndex)
+        }
+    }
+
+    @Synchronized
     fun resumeMusic() {
         musicInForeground = true
         if (musicWanted && enabled) {

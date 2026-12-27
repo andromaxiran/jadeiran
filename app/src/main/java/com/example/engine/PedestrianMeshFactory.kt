@@ -254,4 +254,87 @@ object PedestrianMeshFactory {
             heightScale = p.heightScale,
         )
     }
+
+    /**
+     * Hero Iranian street-racer driver standing next to the player's car on the Home screen.
+     * Features a charcoal-navy racing jacket with turquoise & saffron stripes, aviator sunglasses,
+     * sculpted swept-back hair, leather belt, and clean sneakers.
+     */
+    fun buildHeroDriver(): PedestrianParts {
+        val body = MeshBuilder()
+        val jR = 0.14f; val jG = 0.17f; val jB = 0.24f // Dark racing jacket
+        val tR = 0.04f; val tG = 0.78f; val tB = 0.72f // Persian Firoozeh racing stripe
+        val gR = 0.96f; val gG = 0.76f; val gB = 0.20f // Saffron gold accent
+        val pR = 0.12f; val pG = 0.14f; val pB = 0.20f // Slim dark denim
+        val shR = 0.92f; val shG = 0.92f; val shB = 0.95f
+        val skR = 0.85f; val skG = 0.66f; val skB = 0.52f
+        val hR = 0.11f; val hG = 0.08f; val hB = 0.07f
+
+        // Pelvis & leather belt
+        body.addEllipsoid(0f, 0.88f, 0f, 0.19f, 0.115f, 0.125f, 8, 12, pR, pG, pB)
+        body.addCylinderY(0f, 0.93f, 0f, 0.176f, 0.172f, 0.052f, 12, 0.12f, 0.09f, 0.07f)
+        body.addBox(0f, 0.956f, 0.168f, 0.068f, 0.045f, 0.022f, 0.92f, 0.76f, 0.28f)
+
+        // Athletic sculpted racing jacket torso + high racing collar
+        body.addCylinderY(0f, 0.95f, 0f, 0.17f, 0.205f, 0.23f, 14, jR, jG, jB)
+        body.addEllipsoid(0f, 1.25f, 0f, 0.245f, 0.20f, 0.15f, 10, 14, jR, jG, jB)
+        body.addCylinderY(0f, 1.38f, 0f, 0.116f, 0.102f, 0.09f, 12, jR * 0.85f, jG * 0.85f, jB * 0.85f)
+
+        // Crisp white inner tee + racing chest stripes (turquoise & saffron gold!)
+        body.addEllipsoid(0f, 1.25f, 0.102f, 0.072f, 0.168f, 0.065f, 8, 10, 0.94f, 0.95f, 0.97f)
+        body.addBox(-0.10f, 1.24f, 0.132f, 0.036f, 0.34f, 0.026f, tR, tG, tB, 0.25f)
+        body.addBox(0.10f, 1.24f, 0.132f, 0.036f, 0.34f, 0.026f, tR, tG, tB, 0.25f)
+        body.addBox(-0.132f, 1.29f, 0.128f, 0.018f, 0.24f, 0.022f, gR, gG, gB, 0.22f)
+        body.addBox(0.132f, 1.29f, 0.128f, 0.018f, 0.24f, 0.022f, gR, gG, gB, 0.22f)
+        // Turquoise shoulder stripe panels
+        body.addEllipsoid(-0.245f, 1.36f, 0f, 0.082f, 0.082f, 0.082f, 8, 10, jR, jG, jB)
+        body.addEllipsoid(0.245f, 1.36f, 0f, 0.082f, 0.082f, 0.082f, 8, 10, jR, jG, jB)
+        body.addBox(-0.22f, 1.405f, 0f, 0.07f, 0.026f, 0.09f, tR, tG, tB, 0.25f)
+        body.addBox(0.22f, 1.405f, 0f, 0.07f, 0.026f, 0.09f, tR, tG, tB, 0.25f)
+
+        // Neck & sculpted head
+        body.addCylinderY(0f, 1.42f, 0f, 0.062f, 0.058f, 0.11f, 10, skR * 0.94f, skG * 0.94f, skB * 0.94f)
+        body.addEllipsoid(0f, 1.60f, 0.01f, 0.112f, 0.138f, 0.118f, 10, 14, skR, skG, skB)
+        body.addEllipsoid(0f, 1.585f, 0.126f, 0.022f, 0.032f, 0.024f, 6, 8, skR * 0.95f, skG * 0.93f, skB * 0.91f)
+        body.addEllipsoid(-0.112f, 1.595f, 0f, 0.020f, 0.034f, 0.024f, 6, 8, skR * 0.92f, skG * 0.90f, skB * 0.88f)
+        body.addEllipsoid(0.112f, 1.595f, 0f, 0.020f, 0.034f, 0.024f, 6, 8, skR * 0.92f, skG * 0.90f, skB * 0.88f)
+
+        // Stylish dark aviator sunglasses with golden rim bridge
+        body.addEllipsoid(-0.046f, 1.612f, 0.114f, 0.036f, 0.026f, 0.014f, 6, 10, 0.06f, 0.08f, 0.12f, 0.12f)
+        body.addEllipsoid(0.046f, 1.612f, 0.114f, 0.036f, 0.026f, 0.014f, 6, 10, 0.06f, 0.08f, 0.12f, 0.12f)
+        body.addBox(0f, 1.622f, 0.120f, 0.165f, 0.010f, 0.010f, 0.92f, 0.76f, 0.28f, 0.20f)
+        // Subtle smile & clean short beard shadow
+        body.addEllipsoid(0f, 1.518f, 0.080f, 0.086f, 0.044f, 0.056f, 6, 10, 0.16f, 0.12f, 0.10f)
+        body.addBox(0f, 1.540f, 0.114f, 0.042f, 0.010f, 0.010f, 0.72f, 0.44f, 0.38f)
+
+        // Swept-back modern hair
+        body.addEllipsoid(0f, 1.662f, -0.010f, 0.120f, 0.104f, 0.126f, 8, 14, hR, hG, hB)
+        body.addEllipsoid(0f, 1.720f, 0.050f, 0.095f, 0.048f, 0.072f, 6, 10, hR * 1.15f, hG * 1.12f, hB * 1.10f)
+        body.addEllipsoid(0f, 1.572f, -0.080f, 0.102f, 0.084f, 0.056f, 6, 10, hR * 0.9f, hG * 0.9f, hB * 0.9f)
+
+        // Tapered dark denim legs & crisp white sneakers
+        val leg = MeshBuilder()
+        leg.addEllipsoid(0f, -0.02f, 0f, 0.085f, 0.085f, 0.085f, 6, 10, pR, pG, pB)
+        leg.addCylinderY(0f, -0.40f, 0f, 0.070f, 0.088f, 0.39f, 12, pR, pG, pB)
+        leg.addEllipsoid(0f, -0.41f, 0.01f, 0.070f, 0.074f, 0.074f, 6, 10, pR * 0.94f, pG * 0.94f, pB * 0.94f)
+        leg.addCylinderY(0f, -0.76f, 0f, 0.054f, 0.068f, 0.36f, 12, pR * 0.96f, pG * 0.96f, pB * 0.96f)
+        leg.addEllipsoid(0f, -0.805f, 0.048f, 0.066f, 0.048f, 0.130f, 7, 12, shR, shG, shB)
+        leg.addBox(0f, -0.810f, 0.048f, 0.128f, 0.022f, 0.14f, tR, tG, tB, 0.15f)
+        leg.addBox(0f, -0.842f, 0.048f, 0.120f, 0.026f, 0.238f, 0.96f, 0.96f, 0.98f)
+
+        // Racing jacket arm with turquoise sleeve trim & sculpted hand
+        val arm = MeshBuilder()
+        arm.addCylinderY(0f, -0.25f, 0f, 0.054f, 0.068f, 0.26f, 10, jR, jG, jB)
+        arm.addEllipsoid(0f, -0.255f, 0f, 0.056f, 0.056f, 0.056f, 6, 10, jR * 0.95f, jG * 0.95f, jB * 0.95f)
+        arm.addCylinderY(0f, -0.455f, 0.01f, 0.046f, 0.054f, 0.21f, 10, jR * 0.98f, jG * 0.98f, jB * 0.98f)
+        arm.addCylinderY(0f, -0.468f, 0.01f, 0.048f, 0.048f, 0.026f, 10, tR, tG, tB, 0.2f)
+        arm.addEllipsoid(0f, -0.515f, 0.015f, 0.041f, 0.056f, 0.032f, 6, 10, skR, skG, skB)
+
+        return PedestrianParts(
+            bodyMesh = body.build(),
+            legMesh = leg.build(),
+            armMesh = arm.build(),
+            heightScale = 1.06f,
+        )
+    }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -49,6 +50,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -154,285 +156,263 @@ fun GamePlayScreen(
             modifier = Modifier.fillMaxSize(),
         )
 
-        // Racing HUD
-        Column(
+        // Racing HUD (adaptive layout for compact portrait phones vs wide landscape/tablets)
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .windowInsetsPadding(WindowInsets.safeDrawing)
-                .padding(horizontal = 14.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 12.dp, vertical = 8.dp),
         ) {
-            // TOP HUD: score, coins, speed, quick buttons
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    // Score + Coins/Timer (weighted so right-side Pause & action buttons NEVER shrink or disappear!)
-                    Surface(
-                        shape = RoundedCornerShape(16.dp),
-                        color = GlassCard,
-                        border = BorderStroke(1.dp, AsphaltStroke),
-                        modifier = Modifier.weight(1f, fill = false),
-                    ) {
+            val isCompact = maxWidth < 520.dp
+
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.SpaceBetween,
+            ) {
+                // TOP HUD: score, coins (always visible!), timer, speedometer, quick buttons, nitro & slope
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (isCompact) {
+                        // Portrait Row 1: Full-width Score + Coins (+ Timer in Time Attack) — zero squeezing!
+                        ScoreCoinsCard(
+                            hud = hud,
+                            modifier = Modifier.fillMaxWidth(),
+                            spreadEvenly = true,
+                        )
+                        // Portrait Row 2: Speedometer on left; Quick Actions + Nitro/Slope cleanly stacked on right
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top,
                         ) {
-                            Column(modifier = Modifier.weight(1f, fill = false)) {
-                                Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
+                            AnalogSpeedometer(
+                                speedKmh = hud.speedKmh,
+                                nitroActive = hud.nitroActive,
+                                diameter = 86.dp,
+                            )
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    HudIconButton(Icons.Rounded.Videocam, "تغییر دوربین", onCycleCamera, "hud_camera_button")
+                                    HudIconButton(Icons.Rounded.Campaign, "بوق", onHorn, "hud_horn_button")
+                                    HudIconButton(
+                                        if (profile.soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                        "صدا",
+                                        onToggleSound,
+                                        "hud_sound_button",
+                                    )
+                                    HudIconButton(Icons.Rounded.Pause, "توقف بازی", onPause, "hud_pause_button")
+                                }
+                                NitroGaugeCard(hud = hud, widthDp = 152.dp)
+                                SlopeBadge(hud = hud)
+                            }
+                        }
+                    } else {
+                        // Landscape / Expanded Row 1: Stats pill + Quick Action buttons
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            ScoreCoinsCard(
+                                hud = hud,
+                                modifier = Modifier.weight(1f, fill = false),
+                                spreadEvenly = false,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                HudIconButton(Icons.Rounded.Videocam, "تغییر دوربین", onCycleCamera, "hud_camera_button")
+                                HudIconButton(Icons.Rounded.Campaign, "بوق", onHorn, "hud_horn_button")
+                                HudIconButton(
+                                    if (profile.soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
+                                    "صدا",
+                                    onToggleSound,
+                                    "hud_sound_button",
+                                )
+                                HudIconButton(Icons.Rounded.Pause, "توقف بازی", onPause, "hud_pause_button")
+                            }
+                        }
+
+                        // Landscape Row 2: Analog Needle Speedometer & Nitro bar strip
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Top,
+                        ) {
+                            AnalogSpeedometer(
+                                speedKmh = hud.speedKmh,
+                                nitroActive = hud.nitroActive,
+                                diameter = 114.dp,
+                            )
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                NitroGaugeCard(hud = hud, widthDp = 150.dp)
+                                SlopeBadge(hud = hud)
+                            }
+                        }
+                    }
+                }
+
+                // Center overtake / combo / wrong-way bonus popups
+                Box(
+                    modifier = Modifier.fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        if (hud.wrongWayBonus && hud.phase == GamePhase.RUNNING) {
+                            Surface(
+                                shape = CircleShape,
+                                color = BrakeRed.copy(alpha = 0.88f),
+                            ) {
                                 Text(
-                                    text = formatCompactFa(hud.score),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = TextPrimary,
-                                    fontWeight = FontWeight.ExtraBold,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    overflow = TextOverflow.Ellipsis,
+                                    "لاین مخالف! امتیاز ۱.۸ برابر",
+                                    color = Color.White,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
                                 )
                             }
-                            if (hud.timeLeftSec != null) {
-                                Column {
-                                    Text("زمان", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
-                                    Text(
-                                        text = "${hud.timeLeftSec.toPersianDigits()} ث",
-                                        style = MaterialTheme.typography.titleMedium,
-                                        color = if (hud.timeLeftSec <= 15) BrakeRed else SaffronGold,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        maxLines = 1,
-                                        softWrap = false,
+                        }
+                        AnimatedVisibility(
+                            visible = visiblePopup != null,
+                            enter = fadeIn() + scaleIn(initialScale = 0.82f),
+                            exit = fadeOut(),
+                        ) {
+                            val accent = if (visiblePopupPenalty) BrakeRed else SaffronGold
+                            Surface(
+                                shape = RoundedCornerShape(14.dp),
+                                color = if (visiblePopupPenalty) BrakeRed.copy(alpha = 0.90f) else GlassCard,
+                                border = BorderStroke(1.5.dp, if (visiblePopupPenalty) Color.White else accent),
+                            ) {
+                                Text(
+                                    text = (visiblePopup ?: "").toPersianDigits(),
+                                    color = if (visiblePopupPenalty) Color.White else accent,
+                                    fontSize = 18.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+                                )
+                            }
+                        }
+                    }
+                }
+
+                // BOTTOM CONTROLS: LTR physical ergonomics (left thumb = steering, right thumb = pedals)
+                if (hud.phase == GamePhase.RUNNING) {
+                    androidx.compose.runtime.CompositionLocalProvider(
+                        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.Bottom,
+                        ) {
+                            if (controlMode == ControlMode.BUTTONS) {
+                                val padW = if (isCompact) 64.dp else 72.dp
+                                val padGap = if (isCompact) 8.dp else 12.dp
+                                Row(horizontalArrangement = Arrangement.spacedBy(padGap)) {
+                                    HoldControlPad(
+                                        label = "چپ",
+                                        icon = Icons.Rounded.ChevronLeft,
+                                        activeColor = Firoozeh,
+                                        onPressChange = { leftHeld = it },
+                                        modifier = Modifier.size(padW).testTag("steer_left_button"),
+                                    )
+                                    HoldControlPad(
+                                        label = "راست",
+                                        icon = Icons.Rounded.ChevronRight,
+                                        activeColor = Firoozeh,
+                                        onPressChange = { rightHeld = it },
+                                        modifier = Modifier.size(padW).testTag("steer_right_button"),
                                     )
                                 }
                             } else {
-                                Column(modifier = Modifier.weight(1f, fill = false)) {
-                                    Text("سکه", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
-                                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                        Icon(Icons.Rounded.MonetizationOn, null, tint = SaffronGold, modifier = Modifier.size(14.dp))
-                                        Text(
-                                            text = formatCompactFa(hud.coins),
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = SaffronGold,
-                                            fontWeight = FontWeight.Bold,
-                                            maxLines = 1,
-                                            softWrap = false,
-                                            overflow = TextOverflow.Ellipsis,
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = GlassCard,
+                                    border = BorderStroke(1.dp, Firoozeh.copy(alpha = 0.5f)),
+                                ) {
+                                    Text(
+                                        "کنترل با چرخش گوشی",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = Firoozeh,
+                                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                                    )
+                                }
+                            }
+
+                            if (isCompact) {
+                                // Portrait ergonomics: Nitro stacked neatly above Brake + Gas so EVERY pedal fits clearly!
+                                Column(
+                                    horizontalAlignment = Alignment.End,
+                                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    HoldControlPad(
+                                        label = "نیترو",
+                                        icon = Icons.Rounded.Bolt,
+                                        activeColor = Firoozeh,
+                                        onPressChange = onNitro,
+                                        compactRow = true,
+                                        modifier = Modifier.width(134.dp).height(48.dp).testTag("nitro_button"),
+                                    )
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalAlignment = Alignment.Bottom,
+                                    ) {
+                                        HoldControlPad(
+                                            label = "ترمز",
+                                            icon = null,
+                                            activeColor = BrakeRed,
+                                            onPressChange = onBrake,
+                                            modifier = Modifier.width(58.dp).height(68.dp).testTag("brake_button"),
+                                        )
+                                        HoldControlPad(
+                                            label = "گاز",
+                                            icon = null,
+                                            activeColor = SaffronGold,
+                                            onPressChange = onThrottle,
+                                            modifier = Modifier.width(68.dp).height(84.dp).testTag("gas_button"),
                                         )
                                     }
                                 }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.weight(0.01f))
-
-                    // Quick Action Buttons (guaranteed full 48dp touch targets regardless of score/coin digits!)
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        HudIconButton(Icons.Rounded.Videocam, "تغییر دوربین", onCycleCamera, "hud_camera_button")
-                        HudIconButton(Icons.Rounded.Campaign, "بوق", onHorn, "hud_horn_button")
-                        HudIconButton(
-                            if (profile.soundEnabled) Icons.AutoMirrored.Rounded.VolumeUp else Icons.AutoMirrored.Rounded.VolumeOff,
-                            "صدا",
-                            onToggleSound,
-                            "hud_sound_button",
-                        )
-                        HudIconButton(Icons.Rounded.Pause, "توقف بازی", onPause, "hud_pause_button")
-                    }
-                }
-
-                // Analog Needle Speedometer & Nitro bar strip
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    AnalogSpeedometer(
-                        speedKmh = hud.speedKmh,
-                        nitroActive = hud.nitroActive,
-                        diameter = 114.dp,
-                    )
-
-                    // Nitro gauge + live road slope indicator (سربالایی / سرپایینی)
-                    Column(
-                        horizontalAlignment = Alignment.End,
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = GlassCard,
-                            border = BorderStroke(1.dp, AsphaltStroke),
-                            modifier = Modifier.width(150.dp),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Icon(Icons.Rounded.Bolt, null, tint = Firoozeh, modifier = Modifier.size(16.dp))
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(8.dp)
-                                        .clip(CircleShape)
-                                        .background(AsphaltElevated),
+                            } else {
+                                // Landscape pedals cluster: Nitro + Brake + Gas side-by-side
+                                Row(
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                    verticalAlignment = Alignment.Bottom,
                                 ) {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxHeight()
-                                            .fillMaxWidth(hud.nitro.coerceIn(0f, 1f))
-                                            .clip(CircleShape)
-                                            .background(
-                                                Brush.horizontalGradient(listOf(Firoozeh, Color(0xFF4CC9F0)))
-                                            )
+                                    HoldControlPad(
+                                        label = "نیترو",
+                                        icon = Icons.Rounded.Bolt,
+                                        activeColor = Firoozeh,
+                                        onPressChange = onNitro,
+                                        modifier = Modifier.size(62.dp).testTag("nitro_button"),
+                                    )
+                                    HoldControlPad(
+                                        label = "ترمز",
+                                        icon = null,
+                                        activeColor = BrakeRed,
+                                        onPressChange = onBrake,
+                                        modifier = Modifier.width(64.dp).height(72.dp).testTag("brake_button"),
+                                    )
+                                    HoldControlPad(
+                                        label = "گاز",
+                                        icon = null,
+                                        activeColor = SaffronGold,
+                                        onPressChange = onThrottle,
+                                        modifier = Modifier.width(72.dp).height(94.dp).testTag("gas_button"),
                                     )
                                 }
                             }
                         }
-
-                        if (kotlin.math.abs(hud.slopePercent) >= 3 && hud.phase == GamePhase.RUNNING) {
-                            val uphill = hud.slopePercent > 0
-                            val slopeTint = if (uphill) SaffronGold else Firoozeh
-                            Surface(
-                                shape = CircleShape,
-                                color = GlassCard,
-                                border = BorderStroke(1.dp, slopeTint.copy(alpha = 0.7f)),
-                            ) {
-                                Text(
-                                    text = if (uphill) {
-                                        "سربالایی ▲ ${hud.slopePercent.toPersianDigits()}٪"
-                                    } else {
-                                        "سرپایینی ▼ ${(-hud.slopePercent).toPersianDigits()}٪"
-                                    },
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = slopeTint,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                                )
-                            }
-                        }
                     }
+                } else {
+                    Spacer(Modifier.height(10.dp))
                 }
-            }
-
-            // Center overtake / combo / wrong-way bonus popups
-            Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    if (hud.wrongWayBonus && hud.phase == GamePhase.RUNNING) {
-                        Surface(
-                            shape = CircleShape,
-                            color = BrakeRed.copy(alpha = 0.88f),
-                        ) {
-                            Text(
-                                "لاین مخالف! امتیاز ۱.۸ برابر",
-                                color = Color.White,
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                            )
-                        }
-                    }
-                    AnimatedVisibility(
-                        visible = visiblePopup != null,
-                        enter = fadeIn() + scaleIn(initialScale = 0.82f),
-                        exit = fadeOut(),
-                    ) {
-                        val accent = if (visiblePopupPenalty) BrakeRed else SaffronGold
-                        Surface(
-                            shape = RoundedCornerShape(14.dp),
-                            color = if (visiblePopupPenalty) BrakeRed.copy(alpha = 0.90f) else GlassCard,
-                            border = BorderStroke(1.5.dp, if (visiblePopupPenalty) Color.White else accent),
-                        ) {
-                            Text(
-                                text = (visiblePopup ?: "").toPersianDigits(),
-                                color = if (visiblePopupPenalty) Color.White else accent,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            // BOTTOM CONTROLS: LTR physical ergonomics (left thumb = steering, right thumb = pedals)
-            if (hud.phase == GamePhase.RUNNING) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 6.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.Bottom,
-                    ) {
-                        if (controlMode == ControlMode.BUTTONS) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                HoldControlPad(
-                                    label = "چپ",
-                                    icon = Icons.Rounded.ChevronLeft,
-                                    activeColor = Firoozeh,
-                                    onPressChange = { leftHeld = it },
-                                    modifier = Modifier.size(72.dp).testTag("steer_left_button"),
-                                )
-                                HoldControlPad(
-                                    label = "راست",
-                                    icon = Icons.Rounded.ChevronRight,
-                                    activeColor = Firoozeh,
-                                    onPressChange = { rightHeld = it },
-                                    modifier = Modifier.size(72.dp).testTag("steer_right_button"),
-                                )
-                            }
-                        } else {
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = GlassCard,
-                                border = BorderStroke(1.dp, Firoozeh.copy(alpha = 0.5f)),
-                            ) {
-                                Text(
-                                    "کنترل با چرخش گوشی",
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = Firoozeh,
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                )
-                            }
-                        }
-
-                        // Pedals cluster: Nitro + Brake + Gas
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            verticalAlignment = Alignment.Bottom,
-                        ) {
-                            HoldControlPad(
-                                label = "نیترو",
-                                icon = Icons.Rounded.Bolt,
-                                activeColor = Firoozeh,
-                                onPressChange = onNitro,
-                                modifier = Modifier.size(62.dp).testTag("nitro_button"),
-                            )
-                            HoldControlPad(
-                                label = "ترمز",
-                                icon = null,
-                                activeColor = BrakeRed,
-                                onPressChange = onBrake,
-                                modifier = Modifier.width(64.dp).height(72.dp).testTag("brake_button"),
-                            )
-                            HoldControlPad(
-                                label = "گاز",
-                                icon = null,
-                                activeColor = SaffronGold,
-                                onPressChange = onThrottle,
-                                modifier = Modifier.width(72.dp).height(94.dp).testTag("gas_button"),
-                            )
-                        }
-                    }
-                }
-            } else {
-                Spacer(Modifier.height(10.dp))
             }
         }
 
@@ -565,6 +545,138 @@ fun GamePlayScreen(
 }
 
 @Composable
+private fun ScoreCoinsCard(
+    hud: HudSnapshot,
+    modifier: Modifier = Modifier,
+    spreadEvenly: Boolean,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = GlassCard,
+        border = BorderStroke(1.dp, AsphaltStroke),
+        modifier = modifier,
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (spreadEvenly) Arrangement.SpaceEvenly else Arrangement.spacedBy(14.dp),
+        ) {
+            Column(horizontalAlignment = if (spreadEvenly) Alignment.CenterHorizontally else Alignment.Start) {
+                Text("امتیاز", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
+                Text(
+                    text = formatCompactFa(hud.score),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = TextPrimary,
+                    fontWeight = FontWeight.ExtraBold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(1.dp)
+                    .height(26.dp)
+                    .background(AsphaltStroke.copy(alpha = 0.7f)),
+            )
+            Column(horizontalAlignment = if (spreadEvenly) Alignment.CenterHorizontally else Alignment.Start) {
+                Text("سکه", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(3.dp),
+                ) {
+                    Icon(Icons.Rounded.MonetizationOn, null, tint = SaffronGold, modifier = Modifier.size(15.dp))
+                    Text(
+                        text = formatCompactFa(hud.coins),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = SaffronGold,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+            if (hud.timeLeftSec != null) {
+                Box(
+                    modifier = Modifier
+                        .width(1.dp)
+                        .height(26.dp)
+                        .background(AsphaltStroke.copy(alpha = 0.7f)),
+                )
+                Column(horizontalAlignment = if (spreadEvenly) Alignment.CenterHorizontally else Alignment.Start) {
+                    Text("زمان", style = MaterialTheme.typography.labelSmall, color = TextSecondary, maxLines = 1)
+                    Text(
+                        text = "${hud.timeLeftSec.toPersianDigits()} ث",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = if (hud.timeLeftSec <= 15) BrakeRed else SaffronGold,
+                        fontWeight = FontWeight.ExtraBold,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NitroGaugeCard(hud: HudSnapshot, widthDp: androidx.compose.ui.unit.Dp) {
+    Surface(
+        shape = RoundedCornerShape(14.dp),
+        color = GlassCard,
+        border = BorderStroke(1.dp, AsphaltStroke),
+        modifier = Modifier.width(widthDp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(Icons.Rounded.Bolt, null, tint = Firoozeh, modifier = Modifier.size(16.dp))
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .height(8.dp)
+                    .clip(CircleShape)
+                    .background(AsphaltElevated),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(hud.nitro.coerceIn(0f, 1f))
+                        .clip(CircleShape)
+                        .background(Brush.horizontalGradient(listOf(Firoozeh, Color(0xFF4CC9F0)))),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SlopeBadge(hud: HudSnapshot) {
+    if (kotlin.math.abs(hud.slopePercent) >= 3 && hud.phase == GamePhase.RUNNING) {
+        val uphill = hud.slopePercent > 0
+        val slopeTint = if (uphill) SaffronGold else Firoozeh
+        Surface(
+            shape = CircleShape,
+            color = GlassCard,
+            border = BorderStroke(1.dp, slopeTint.copy(alpha = 0.7f)),
+        ) {
+            Text(
+                text = if (uphill) {
+                    "سربالایی ▲ ${hud.slopePercent.toPersianDigits()}٪"
+                } else {
+                    "سرپایینی ▼ ${(-hud.slopePercent).toPersianDigits()}٪"
+                },
+                style = MaterialTheme.typography.labelSmall,
+                color = slopeTint,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun HudIconButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     contentDescription: String,
@@ -589,11 +701,13 @@ private fun HoldControlPad(
     activeColor: Color,
     onPressChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
+    compactRow: Boolean = false,
 ) {
     var pressed by remember { mutableStateOf(false) }
 
     Box(
         modifier = modifier
+            .minimumInteractiveComponentSize()
             .clip(RoundedCornerShape(18.dp))
             .background(if (pressed) activeColor.copy(alpha = 0.85f) else GlassCard)
             .border(
@@ -613,21 +727,45 @@ private fun HoldControlPad(
             },
         contentAlignment = Alignment.Center,
     ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-            if (icon != null) {
+        if (compactRow && icon != null) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = label,
                     tint = if (pressed) AsphaltDeep else activeColor,
-                    modifier = Modifier.size(28.dp),
+                    modifier = Modifier.size(22.dp),
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (pressed) AsphaltDeep else TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
                 )
             }
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelLarge,
-                color = if (pressed) AsphaltDeep else TextPrimary,
-                fontWeight = FontWeight.Bold,
-            )
+        } else {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = label,
+                        tint = if (pressed) AsphaltDeep else activeColor,
+                        modifier = Modifier.size(26.dp),
+                    )
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelLarge,
+                    color = if (pressed) AsphaltDeep else TextPrimary,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    softWrap = false,
+                )
+            }
         }
     }
 }

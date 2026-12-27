@@ -195,7 +195,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         simulation.startRun(spec, carState, env, mode)
         sound.setSoundEnabled(p.soundEnabled)
         sound.setMusicVolume(racing = true)
-        sound.startMusic()
+        sound.nextTrack()
         sound.startEngine()
     }
 

@@ -18,6 +18,7 @@ import kotlin.math.sin
 
 enum class RenderSceneMode {
     SHOWROOM,
+    HOME_SCENIC,
     RACE,
 }
 
@@ -81,10 +82,17 @@ class GameRenderer(
     private var coinMesh: GpuMesh? = null
     private var nitroCanMesh: GpuMesh? = null
     private var turntableMesh: GpuMesh? = null
+    private var homePlazaMesh: GpuMesh? = null
+    private var heroDriverParts: PedestrianMeshFactory.PedestrianParts? = null
     private var flameMesh: GpuMesh? = null
     private var potholeMesh: GpuMesh? = null
     private var roadworkMesh: GpuMesh? = null
     private var crosswalkMesh: GpuMesh? = null
+    private var birdBodyMesh: GpuMesh? = null
+    private var birdWingLeftMesh: GpuMesh? = null
+    private var birdWingRightMesh: GpuMesh? = null
+    private var airplaneBodyMesh: GpuMesh? = null
+    private var airplaneStrobeMesh: GpuMesh? = null
 
     // Player car cached mesh key
     private var playerGeoKey: String = ""
@@ -174,10 +182,17 @@ class GameRenderer(
         coinMesh = null
         nitroCanMesh = null
         turntableMesh = null
+        homePlazaMesh = null
+        heroDriverParts = null
         flameMesh = null
         potholeMesh = null
         roadworkMesh = null
         crosswalkMesh = null
+        birdBodyMesh = null
+        birdWingLeftMesh = null
+        birdWingRightMesh = null
+        airplaneBodyMesh = null
+        airplaneStrobeMesh = null
         playerGeoKey = ""
         trafficCache.clear()
         lastFrameNs = System.nanoTime()
@@ -193,14 +208,21 @@ class GameRenderer(
         val dt = ((now - lastFrameNs) / 1_000_000_000f).coerceIn(0.001f, 0.05f)
         lastFrameNs = now
 
-        if (sceneMode == RenderSceneMode.RACE) {
-            sim.step(dt)
-            renderRaceScene()
-        } else {
-            if (showroomAutoRotate) {
-                showroomYawDeg = (showroomYawDeg + dt * 22f) % 360f
+        when (sceneMode) {
+            RenderSceneMode.RACE -> {
+                sim.step(dt)
+                renderRaceScene()
             }
-            renderShowroomScene()
+            RenderSceneMode.HOME_SCENIC -> {
+                sim.worldTime += dt
+                renderHomeScenicScene()
+            }
+            RenderSceneMode.SHOWROOM -> {
+                if (showroomAutoRotate) {
+                    showroomYawDeg = (showroomYawDeg + dt * 22f) % 360f
+                }
+                renderShowroomScene()
+            }
         }
     }
 
@@ -221,16 +243,23 @@ class GameRenderer(
     private fun getCoin(): GpuMesh = coinMesh ?: WorldMeshFactory.buildCoin().also { coinMesh = it }
     private fun getNitroCan(): GpuMesh = nitroCanMesh ?: WorldMeshFactory.buildNitroCan().also { nitroCanMesh = it }
     private fun getTurntable(): GpuMesh = turntableMesh ?: WorldMeshFactory.buildTurntable().also { turntableMesh = it }
+    private fun getHomePlaza(): GpuMesh = homePlazaMesh ?: WorldMeshFactory.buildHomePlaza().also { homePlazaMesh = it }
+    private fun getHeroDriver(): PedestrianMeshFactory.PedestrianParts = heroDriverParts ?: PedestrianMeshFactory.buildHeroDriver().also { heroDriverParts = it }
     private fun getFlame(): GpuMesh = flameMesh ?: WorldMeshFactory.buildNitroFlame().also { flameMesh = it }
     private fun getPothole(): GpuMesh = potholeMesh ?: WorldMeshFactory.buildPotholeMesh().also { potholeMesh = it }
     private fun getRoadwork(): GpuMesh = roadworkMesh ?: WorldMeshFactory.buildRoadworkBarricadeMesh().also { roadworkMesh = it }
     private fun getCrosswalk(): GpuMesh = crosswalkMesh ?: WorldMeshFactory.buildCrosswalkMesh().also { crosswalkMesh = it }
+    private fun getBirdBody(): GpuMesh = birdBodyMesh ?: WorldMeshFactory.buildBirdBody().also { birdBodyMesh = it }
+    private fun getBirdWingLeft(): GpuMesh = birdWingLeftMesh ?: WorldMeshFactory.buildBirdWing(isRight = false).also { birdWingLeftMesh = it }
+    private fun getBirdWingRight(): GpuMesh = birdWingRightMesh ?: WorldMeshFactory.buildBirdWing(isRight = true).also { birdWingRightMesh = it }
+    private fun getAirplaneBody(): GpuMesh = airplaneBodyMesh ?: WorldMeshFactory.buildAirplaneBody().also { airplaneBodyMesh = it }
+    private fun getAirplaneStrobe(): GpuMesh = airplaneStrobeMesh ?: WorldMeshFactory.buildAirplaneStrobe().also { airplaneStrobeMesh = it }
     private fun getPedestrians(): List<PedestrianMeshFactory.PedestrianParts> =
         pedestrianMeshes ?: PedestrianMeshFactory.outfits.map { PedestrianMeshFactory.buildPedestrian(it) }
             .also { pedestrianMeshes = it }
 
     private fun getOrBuildPlayerGeo(): CarMeshFactory.CarGeometry {
-        val key = if (sceneMode == RenderSceneMode.SHOWROOM) {
+        val key = if (sceneMode != RenderSceneMode.RACE) {
             showroomCarKey
         } else {
             val st = sim.playerCarState
@@ -506,6 +535,11 @@ class GameRenderer(
                 drawMesh(getMountainDesert(), 68f, horizonBase, -225f, 0f, -20f, 0f, 1.6f)
             }
         }
+
+        // Ambient flying birds (V-formation with flapping wings) & commercial airliners across the sky
+        drawSkyObjectsPass(env, mood, camX, camY, camZ)
+        applyLitUniforms(env, mood, camX, camY, camZ, fogDensity = 0.0052f, specular = 0.24f)
+        GLES20.glUniformMatrix4fv(uVp, 1, false, vpMatrix, 0)
 
         // Repeating road & 4 diverse building segments bent smoothly along RoadProfile via GPU shader
         val segLenD = WorldMeshFactory.SEGMENT_LEN.toDouble()
@@ -806,6 +840,172 @@ class GameRenderer(
         )
     }
 
+    /**
+     * Scenic Bam-e Tehran Home menu backdrop:
+     * Towering illuminated Milad Tower, snow-capped Alborz mountains, warmly-lit skyline,
+     * golden sunset sky with gentle gliding birds, parked player car, and a confident
+     * Iranian driver standing right beside it!
+     */
+    private fun renderHomeScenicScene() {
+        GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT or GLES20.GL_DEPTH_BUFFER_BIT)
+        val homeMood = sampleMood(IranEnvironment.TEHRAN_HEMMAT, 4f)
+        drawSky(mood = homeMood, horizonY = 0.50f)
+
+        val isPortrait = screenAspect < 0.78f
+        val fov = if (isPortrait) 48f else 42f
+        Matrix.perspectiveM(projMatrix, 0, fov, screenAspect, 0.5f, 220f)
+        val t = sim.worldTime
+        val swayX = sin(t * 0.42f) * 0.24f
+        val swayY = sin(t * 0.65f) * 0.06f
+        val camDist = if (isPortrait) 9.8f else 7.9f
+        val camX = 0.28f + swayX
+        val camY = 1.92f + swayY
+        val camZ = camDist
+        Matrix.setLookAtM(viewMatrix, 0, camX, camY, camZ, 0.20f, 1.38f, 0f, 0f, 1f, 0f)
+        Matrix.multiplyMM(vpMatrix, 0, projMatrix, 0, viewMatrix, 0)
+
+        // Scenic low-fog panorama pass: Milad Tower + Alborz mountains + Tehran plaza terrace
+        applyLitUniforms(
+            env = IranEnvironment.TEHRAN_HEMMAT,
+            mood = homeMood,
+            camX = camX, camY = camY, camZ = camZ,
+            fogDensity = 0.0022f,
+            specular = 0.45f,
+        )
+        GLES20.glUniformMatrix4fv(uVp, 1, false, vpMatrix, 0)
+        setLitHillUniforms(enabled = false, IranEnvironment.TEHRAN_HEMMAT, 0.0)
+        GLES20.glUniform3f(uSunDir, 0.42f, 0.54f, 0.72f)
+        GLES20.glUniform3f(uSunColor, 1.0f, 0.86f, 0.64f)
+        GLES20.glUniform1f(uSunIntensity, 1.15f)
+        GLES20.glUniform1f(uAmbientIntensity, 0.68f)
+
+        // Snow-capped Alborz mountains behind Milad Tower
+        drawMesh(getMountainSnow(), -48f, -12f, -135f, 0f, 18f, 0f, 1.05f)
+        drawMesh(getMountainSnow(), -4f, -13f, -152f, 0f, 40f, 0f, 0.92f)
+        drawMesh(getMountainSnow(), 48f, -12f, -138f, 0f, -22f, 0f, 1.00f)
+
+        // Iconic illuminated Milad Tower rising proudly right behind the parked car & driver!
+        val towerX = if (isPortrait) 0.55f else 1.4f
+        val towerScale = if (isPortrait) 0.21f else 0.20f
+        drawMesh(getMilad(), towerX, -8.5f, -88f, 0f, 12f, 0f, towerScale)
+
+        // Gentle distant birds gliding across the golden Tehran sunset sky
+        val birdCycle = ((t * 4.5f) % 86f) - 43f
+        val bBody = getBirdBody()
+        val wL = getBirdWingLeft()
+        val wR = getBirdWingRight()
+        val flock = arrayOf(
+            floatArrayOf(0f, 0f, 0f, 0f),
+            floatArrayOf(-3.2f, 0.8f, -2f, 0.8f),
+            floatArrayOf(-3.6f, -0.6f, 2f, 1.6f),
+            floatArrayOf(-6.4f, 1.2f, -4f, 2.5f),
+        )
+        for (off in flock) {
+            val flap = sin(t * 7.2f + off[3]) * 36f
+            val bx = birdCycle + off[0]
+            val by = 18.5f + off[1] + sin(t * 7.2f + off[3]) * 0.25f
+            val bz = -68f + off[2]
+            drawMesh(bBody, bx, by, bz, 0f, 0f, 0f, 0.82f)
+            drawMesh(wL, bx, by, bz, flap, 0f, 0f, 0.82f)
+            drawMesh(wR, bx, by, bz, -flap, 0f, 0f, 0.82f)
+        }
+
+        // Paved scenic overlook terrace, stone parapet, bollards, street lamps, cypresses & skyline
+        drawMesh(getHomePlaza(), 0f, 0f, 0f, 0f, 0f, 0f, 1f)
+
+        // Grounded pure-dark contact shadows beneath parked car & standing driver
+        val carX = if (isPortrait) -0.58f else -0.82f
+        val carZ = -0.15f
+        val carYaw = 148f
+        val driverX = if (isPortrait) 1.48f else 1.62f
+        val driverZ = 0.72f
+        val driverYaw = -16f
+
+        val sh = ensureShadowShader()
+        val qBuf = shadowQuadBuf
+        if (sh != null && qBuf != null) {
+            GLES20.glEnable(GLES20.GL_BLEND)
+            GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA)
+            GLES20.glEnable(GLES20.GL_POLYGON_OFFSET_FILL)
+            GLES20.glPolygonOffset(-3f, -3f)
+            GLES20.glDepthMask(false)
+            sh.use()
+            GLES20.glUniformMatrix4fv(sVp, 1, false, vpMatrix, 0)
+            setShadowHillUniforms(enabled = false, IranEnvironment.TEHRAN_HEMMAT, 0.0)
+            GLES20.glUniform3f(sCamPos, camX, camY, camZ)
+            GLES20.glUniform1f(sStrength, 0.94f)
+            qBuf.position(0)
+            GLES20.glVertexAttribPointer(sPos, 3, GLES20.GL_FLOAT, false, 0, qBuf)
+            GLES20.glEnableVertexAttribArray(sPos)
+            drawShadowOval(carX, 0.018f, carZ, carYaw, 2.55f, 5.15f)
+            drawShadowOval(driverX, 0.018f, driverZ, driverYaw, 0.98f, 0.98f)
+            GLES20.glDepthMask(true)
+            GLES20.glDisable(GLES20.GL_POLYGON_OFFSET_FILL)
+            GLES20.glDisable(GLES20.GL_BLEND)
+        }
+
+        // Player car parked at a striking front-3/4 hero angle with metallic clearcoat sheen
+        applyLitUniforms(
+            env = IranEnvironment.TEHRAN_HEMMAT,
+            mood = homeMood,
+            camX = camX, camY = camY, camZ = camZ,
+            fogDensity = 0.0022f,
+            specular = 1.55f,
+        )
+        GLES20.glUniformMatrix4fv(uVp, 1, false, vpMatrix, 0)
+        setLitHillUniforms(enabled = false, IranEnvironment.TEHRAN_HEMMAT, 0.0)
+        GLES20.glUniform3f(uSunDir, 0.42f, 0.54f, 0.72f)
+        GLES20.glUniform3f(uSunColor, 1.0f, 0.90f, 0.72f)
+        GLES20.glUniform1f(uSunIntensity, 1.22f)
+        GLES20.glUniform1f(uAmbientIntensity, 0.70f)
+
+        val geo = getOrBuildPlayerGeo()
+        drawCar(
+            geo = geo,
+            x = carX,
+            y = 0f,
+            z = carZ,
+            yawDeg = carYaw,
+            rollDeg = 0f,
+            pitchDeg = 0f,
+            wheelSpinRad = 0f,
+            braking = false,
+            nitroFlame = false,
+        )
+
+        // Hero Iranian driver standing confidently beside the car with subtle idle breathing
+        GLES20.glUniform1f(uSpecularStrength, 0.55f)
+        drawHeroDriver(getHeroDriver(), driverX, 0f, driverZ, driverYaw, t)
+    }
+
+    private fun drawHeroDriver(
+        parts: PedestrianMeshFactory.PedestrianParts,
+        x: Float, y: Float, z: Float,
+        yawDeg: Float,
+        timeSec: Float,
+    ) {
+        val sc = parts.heightScale
+        val breathe = sin(timeSec * 1.85f) * 0.012f
+        val subtleSway = sin(timeSec * 0.95f) * 1.6f
+        Matrix.setIdentityM(modelMatrix, 0)
+        Matrix.translateM(modelMatrix, 0, x, y + breathe, z)
+        Matrix.rotateM(modelMatrix, 0, yawDeg, 0f, 1f, 0f)
+        Matrix.rotateM(modelMatrix, 0, subtleSway, 0f, 0f, 1f)
+        Matrix.scaleM(modelMatrix, 0, sc, sc, sc)
+        submitMesh(parts.bodyMesh)
+
+        val yawRad = Math.toRadians(yawDeg.toDouble()).toFloat()
+        val cosY = cos(yawRad)
+        val sinY = sin(yawRad)
+        // Slight confident wide stance (zero overlap, feet firmly planted on terrace at y = 0)
+        drawLimb(parts.legMesh, x, y + 0.86f * sc, z, yawDeg, -0.115f * sc, cosY, sinY, -3f, sc)
+        drawLimb(parts.legMesh, x, y + 0.86f * sc, z, yawDeg, 0.115f * sc, cosY, sinY, 4f, sc)
+        // Relaxed heroic arms angled slightly outward away from jacket
+        val armOff = 0.258f * sc
+        drawLimb(parts.armMesh, x, y + 1.35f * sc + breathe, z, yawDeg, -armOff, cosY, sinY, -8f + subtleSway, sc)
+        drawLimb(parts.armMesh, x, y + 1.35f * sc + breathe, z, yawDeg, armOff, cosY, sinY, 10f - subtleSway, sc)
+    }
+
     private fun drawCar(
         geo: CarMeshFactory.CarGeometry,
         x: Float, y: Float, z: Float,
@@ -1098,6 +1298,64 @@ class GameRenderer(
         GLES20.glUniformMatrix4fv(tMvp, 1, false, mvpMatrix, 0)
         GLES20.glUniformMatrix4fv(tModel, 1, false, modelMatrix, 0)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 6)
+    }
+
+    private fun drawSkyObjectsPass(
+        env: IranEnvironment,
+        mood: ActiveMood,
+        camX: Float, camY: Float, camZ: Float,
+    ) {
+        synchronized(sim.skyObjects) {
+            if (sim.skyObjects.isEmpty()) return
+            // Crisp low fog density so distant planes & birds stay vivid against the sky gradient
+            applyLitUniforms(env, mood, camX, camY, camZ, fogDensity = 0.0012f, specular = 0.55f)
+            GLES20.glUniformMatrix4fv(uVp, 1, false, vpMatrix, 0)
+            setLitHillUniforms(enabled = false, env, sim.distanceMetersExact)
+
+            val flockOffsets = arrayOf(
+                floatArrayOf(0f, 0f, 0f, 0f),
+                floatArrayOf(-3.4f, 0.9f, -2.8f, 0.7f),
+                floatArrayOf(-3.8f, -0.5f, 2.9f, 1.5f),
+                floatArrayOf(-6.8f, 1.4f, -5.6f, 2.3f),
+                floatArrayOf(-7.1f, -0.9f, 5.4f, 3.1f),
+                floatArrayOf(-10.0f, 0.5f, -8.2f, 3.9f),
+            )
+
+            for (obj in sim.skyObjects) {
+                val facingLeft = obj.vx < 0f
+                val yawDeg = if (facingLeft) 180f else 0f
+                val dirSign = if (facingLeft) -1f else 1f
+                when (obj.type) {
+                    SkyObjectType.BIRD_FLOCK -> {
+                        val bBody = getBirdBody()
+                        val wL = getBirdWingLeft()
+                        val wR = getBirdWingRight()
+                        for (off in flockOffsets) {
+                            val phase = obj.flapPhase + off[3]
+                            val flapDeg = sin(phase) * 38f
+                            val bobY = sin(phase) * 0.35f
+                            val bx = obj.x + off[0] * dirSign
+                            val by = obj.y + off[1] + bobY
+                            val bz = obj.z + off[2]
+                            val sc = obj.scale * 1.15f
+                            drawMesh(bBody, bx, by, bz, 0f, yawDeg, 0f, sc)
+                            drawMesh(wL, bx, by, bz, flapDeg, yawDeg, 0f, sc)
+                            drawMesh(wR, bx, by, bz, -flapDeg, yawDeg, 0f, sc)
+                        }
+                    }
+                    SkyObjectType.AIRPLANE -> {
+                        val pBody = getAirplaneBody()
+                        val sc = obj.scale * 1.1f
+                        // Slight gentle bank angle gives dynamic aerial realism
+                        val bankDeg = if (facingLeft) -5f else 5f
+                        drawMesh(pBody, obj.x, obj.y, obj.z, bankDeg, yawDeg, 0f, sc)
+                        if (sin(obj.flapPhase) > 0.55f) {
+                            drawMesh(getAirplaneStrobe(), obj.x, obj.y, obj.z, bankDeg, yawDeg, 0f, sc)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     private fun submitMesh(mesh: GpuMesh) {

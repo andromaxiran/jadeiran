@@ -425,6 +425,55 @@ object WorldMeshFactory {
         return b.build()
     }
 
+    /**
+     * Scenic Bam-e Tehran overlook terrace for the Home screen.
+     * Wide asphalt deck at y = 0, stone parapet with warm bollards, lamp posts, cypress trees,
+     * and distant warmly-lit Tehran skyline flanking left/right so Milad Tower shines right in the center!
+     */
+    fun buildHomePlaza(): GpuMesh {
+        val b = MeshBuilder()
+        // Main paved scenic deck (extends comfortably left/right and forward under camera)
+        b.addBox(0f, -0.18f, 1.5f, 52f, 0.36f, 20f, 0.16f, 0.18f, 0.23f)
+        // Subtle lighter granite walkway band
+        b.addBox(0f, -0.01f, -4.8f, 48f, 0.03f, 3.6f, 0.24f, 0.26f, 0.32f)
+        // Glowing turquoise & gold scenic edge accent strip
+        b.addBox(0f, 0.008f, -6.55f, 48f, 0.025f, 0.18f, 0.04f, 0.78f, 0.72f, 0.72f)
+        b.addBox(0f, 0.008f, 2.75f, 48f, 0.025f, 0.12f, 0.96f, 0.74f, 0.22f, 0.45f)
+
+        // Low parapet stone terrace wall overlooking Tehran skyline
+        b.addBox(0f, 0.38f, -7.25f, 48f, 0.76f, 0.55f, 0.30f, 0.32f, 0.38f)
+        b.addBox(0f, 0.80f, -7.25f, 48f, 0.10f, 0.68f, 0.42f, 0.44f, 0.50f)
+
+        // Glowing warm terrace bollards along the parapet
+        for (bx in listOf(-12f, -8f, -4f, 0f, 4f, 8f, 12f)) {
+            b.addBox(bx, 1.04f, -7.25f, 0.30f, 0.42f, 0.30f, 0.20f, 0.22f, 0.28f)
+            b.addBox(bx, 1.27f, -7.25f, 0.26f, 0.12f, 0.26f, 1.0f, 0.80f, 0.38f, 0.95f)
+        }
+
+        // Flanking warm classic boulevard lamp posts & Iranian cypress trees (leaving Milad Tower unobstructed!)
+        addLampPost(b, -6.6f, -5.8f, 1f)
+        addLampPost(b, 6.8f, -5.8f, -1f)
+        addCypressTree(b, -7.4f, -3.5f, 0.92f)
+        addCypressTree(b, -5.4f, -6.2f, 0.78f)
+        addCypressTree(b, 7.6f, -3.2f, 0.95f)
+        addCypressTree(b, 5.6f, -6.2f, 0.74f)
+
+        // Lower sloping valley floor beyond terrace so there is zero empty void below Milad Tower
+        b.addBox(0f, -12f, -68f, 220f, 2f, 124f, 0.11f, 0.13f, 0.18f)
+
+        // Distant Tehran city skyline flanking LEFT & RIGHT of Milad Tower (center corridor open!)
+        addApartmentBuilding(b, -38f, -66f, 10f, 24f, 10f, 0.24f, 0.26f, 0.36f, true, roofStyle = 1)
+        addApartmentBuilding(b, -26f, -58f, 9f, 17f, 9f, 0.34f, 0.30f, 0.36f, true, roofStyle = 0)
+        addApartmentBuilding(b, -17f, -64f, 8f, 13f, 8f, 0.28f, 0.30f, 0.40f, true, roofStyle = 0)
+        addApartmentBuilding(b, -46f, -82f, 13f, 31f, 11f, 0.20f, 0.24f, 0.34f, true, roofStyle = 2)
+        addApartmentBuilding(b, 18f, -64f, 8f, 14f, 8f, 0.30f, 0.28f, 0.38f, true, roofStyle = 0)
+        addApartmentBuilding(b, 28f, -58f, 9f, 20f, 9f, 0.26f, 0.30f, 0.40f, true, roofStyle = 1)
+        addApartmentBuilding(b, 40f, -68f, 11f, 27f, 10f, 0.32f, 0.28f, 0.34f, true, roofStyle = 2)
+        addApartmentBuilding(b, 52f, -80f, 12f, 22f, 11f, 0.22f, 0.26f, 0.36f, true, roofStyle = 0)
+
+        return b.build()
+    }
+
     /** Exhaust nitro flame cone */
     fun buildNitroFlame(): GpuMesh {
         val b = MeshBuilder()
@@ -666,5 +715,88 @@ object WorldMeshFactory {
         b.addBox(x, 2.4f * scale, z, 9f * scale, 4.8f * scale, 8.5f * scale, mr, mg, mb)
         b.addCylinderY(x, 4.8f * scale, z, 3.2f * scale, 1.9f * scale, 2.4f * scale, 14, mr * 1.04f, mg * 1.02f, mb * 0.98f)
         b.addCylinderY(x, 7.2f * scale, z, 1.9f * scale, 0.18f * scale, 1.6f * scale, 14, 0.12f, 0.64f, 0.60f)
+    }
+
+    /** Sleek sculpted bird body aligned flying toward +X (dark slate silhouette visible against bright & sunset skies) */
+    fun buildBirdBody(): GpuMesh {
+        val b = MeshBuilder()
+        // Torso & head
+        b.addEllipsoid(0f, 0f, 0f, 0.68f, 0.24f, 0.24f, 6, 8, 0.14f, 0.16f, 0.22f, 0.05f)
+        b.addEllipsoid(0.62f, 0.12f, 0f, 0.26f, 0.20f, 0.19f, 5, 8, 0.12f, 0.14f, 0.20f, 0.05f)
+        // Beak & fanned tail
+        b.addBox(0.95f, 0.11f, 0f, 0.28f, 0.08f, 0.08f, 0.85f, 0.62f, 0.20f, 0.08f)
+        b.addQuad(-0.55f, 0.02f, 0f, -1.25f, 0.08f, -0.40f, -1.25f, 0.08f, 0.40f, -0.55f, 0.02f, 0f, 0.16f, 0.18f, 0.24f, 0.05f)
+        b.addQuad(-0.55f, 0.02f, 0f, -1.25f, 0.08f, 0.40f, -1.25f, 0.08f, -0.40f, -0.55f, 0.02f, 0f, 0.14f, 0.16f, 0.22f, 0.05f)
+        return b.build()
+    }
+
+    /** Articulated gull-like wing hinged along the X-axis (z=0 pivot) so X-rotation flaps smoothly up & down */
+    fun buildBirdWing(isRight: Boolean): GpuMesh {
+        val b = MeshBuilder()
+        val s = if (isRight) 1f else -1f
+        val r = 0.13f; val g = 0.15f; val bl = 0.21f
+        // Inner swept airfoil panel (visible from above & below via double-sided quads)
+        val z1 = s * 0.95f
+        val z2 = s * 1.92f
+        if (isRight) {
+            b.addQuad(-0.34f, 0f, 0f, 0.36f, 0f, 0f, 0.10f, 0.18f, z1, -0.42f, 0.16f, z1, r, g, bl, 0.05f)
+            b.addQuad(-0.34f, 0f, 0f, -0.42f, 0.16f, z1, 0.10f, 0.18f, z1, 0.36f, 0f, 0f, r * 0.85f, g * 0.85f, bl * 0.85f, 0.05f)
+            // Outer tapered wingtip
+            b.addTri(-0.42f, 0.16f, z1, 0.10f, 0.18f, z1, -0.48f, -0.06f, z2, r, g, bl, 0.05f)
+            b.addTri(-0.42f, 0.16f, z1, -0.48f, -0.06f, z2, 0.10f, 0.18f, z1, r * 0.85f, g * 0.85f, bl * 0.85f, 0.05f)
+        } else {
+            b.addQuad(0.36f, 0f, 0f, -0.34f, 0f, 0f, -0.42f, 0.16f, z1, 0.10f, 0.18f, z1, r, g, bl, 0.05f)
+            b.addQuad(0.36f, 0f, 0f, 0.10f, 0.18f, z1, -0.42f, 0.16f, z1, -0.34f, 0f, 0f, r * 0.85f, g * 0.85f, bl * 0.85f, 0.05f)
+            b.addTri(0.10f, 0.18f, z1, -0.42f, 0.16f, z1, -0.48f, -0.06f, z2, r, g, bl, 0.05f)
+            b.addTri(0.10f, 0.18f, z1, -0.48f, -0.06f, z2, -0.42f, 0.16f, z1, r * 0.85f, g * 0.85f, bl * 0.85f, 0.05f)
+        }
+        return b.build()
+    }
+
+    /** Sleek commercial jet airliner flying toward +X with Iranian turquoise tail livery, engines, nav lights & contrails */
+    fun buildAirplaneBody(): GpuMesh {
+        val b = MeshBuilder()
+        // Glossy white pressurized fuselage
+        b.addEllipsoid(0f, 0f, 0f, 7.6f, 1.15f, 1.18f, 10, 14, 0.96f, 0.97f, 0.99f, 0.32f)
+        // Lower belly blue-grey stripe
+        b.addBox(-0.2f, -0.62f, 0f, 9.6f, 0.32f, 1.65f, 0.72f, 0.78f, 0.86f, 0.18f)
+        // Dark cockpit windshield
+        b.addBox(5.65f, 0.42f, 0f, 1.35f, 0.38f, 1.18f, 0.12f, 0.18f, 0.28f, 0.10f)
+        // Subtle turquoise airline stripe along fuselage sides
+        b.addBox(-0.6f, 0.08f, 1.05f, 9.8f, 0.26f, 0.14f, 0.06f, 0.62f, 0.68f, 0.25f)
+        b.addBox(-0.6f, 0.08f, -1.05f, 9.8f, 0.26f, 0.14f, 0.06f, 0.62f, 0.68f, 0.25f)
+
+        // Swept main wings (right +Z and left -Z)
+        for (s in listOf(-1f, 1f)) {
+            val w1 = s * 0.9f
+            val w2 = s * 7.8f
+            b.addQuad(1.8f, -0.18f, w1, -1.5f, -0.18f, w1, -3.2f, 0.22f, w2, -1.7f, 0.22f, w2, 0.92f, 0.94f, 0.97f, 0.28f)
+            b.addQuad(1.8f, -0.18f, w1, -1.7f, 0.22f, w2, -3.2f, 0.22f, w2, -1.5f, -0.18f, w1, 0.80f, 0.84f, 0.90f, 0.22f)
+            // Under-wing jet engine pod
+            b.addEllipsoid(0.35f, -0.82f, s * 3.15f, 1.35f, 0.48f, 0.48f, 6, 10, 0.78f, 0.82f, 0.88f, 0.20f)
+            // Winglet tip
+            b.addBox(-2.55f, 0.68f, w2, 1.15f, 0.98f, 0.12f, 0.06f, 0.62f, 0.68f, 0.28f)
+            // Glowing crisp white jet contrail ribbon trailing far behind each engine
+            b.addBox(-19.5f, -0.82f, s * 3.15f, 36.0f, 0.28f, 0.36f, 0.98f, 0.98f, 1.0f, 0.78f)
+            b.addBox(-11.0f, -0.82f, s * 3.15f, 18.0f, 0.42f, 0.52f, 1.0f, 1.0f, 1.0f, 0.88f)
+        }
+        // Wingtip navigation lights (Red = port / -Z, Green = starboard / +Z)
+        b.addEllipsoid(-2.45f, 0.28f, -7.85f, 0.28f, 0.28f, 0.28f, 5, 6, 1.0f, 0.16f, 0.16f, 1.0f)
+        b.addEllipsoid(-2.45f, 0.28f, 7.85f, 0.28f, 0.28f, 0.28f, 5, 6, 0.18f, 1.0f, 0.36f, 1.0f)
+
+        // Vertical tail stabilizer fin (Persian turquoise livery!)
+        b.addBox(-5.8f, 2.25f, 0f, 2.8f, 3.2f, 0.22f, 0.06f, 0.62f, 0.68f, 0.30f)
+        b.addBox(-6.3f, 2.65f, 0f, 2.2f, 1.2f, 0.26f, 0.96f, 0.76f, 0.24f, 0.42f)
+        // Horizontal tailplanes
+        b.addBox(-6.35f, 0.25f, 0f, 1.85f, 0.18f, 5.2f, 0.92f, 0.94f, 0.98f, 0.26f)
+        return b.build()
+    }
+
+    /** Blinking aviation strobe beacon under/atop airliner fuselage */
+    fun buildAirplaneStrobe(): GpuMesh {
+        val b = MeshBuilder()
+        b.addEllipsoid(0f, 1.28f, 0f, 0.42f, 0.42f, 0.42f, 5, 8, 1.0f, 0.92f, 0.80f, 1.0f)
+        b.addEllipsoid(-0.6f, -1.25f, 0f, 0.38f, 0.38f, 0.38f, 5, 8, 1.0f, 0.20f, 0.20f, 1.0f)
+        return b.build()
     }
 }
