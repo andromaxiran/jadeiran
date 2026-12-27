@@ -56,7 +56,7 @@ data class RaceSummary(
 
 class GameViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(GameDatabase.getInstance(application).gameDao())
-    val sound = SoundManager()
+    val sound = SoundManager(application)
     val simulation = GameSimulation()
 
     private val _currentScreen = MutableStateFlow(AppScreen.HOME)
@@ -103,7 +103,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         }
         viewModelScope.launch {
             profile.collect { p ->
-                sound.enabled = p.soundEnabled
+                sound.setSoundEnabled(p.soundEnabled)
                 if (_currentScreen.value == AppScreen.HOME) {
                     _previewCarId.value = p.selectedCarId
                 }
@@ -162,6 +162,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (screen != AppScreen.PLAY) {
             simulation.stopToIdle()
             sound.stopEngine()
+            sound.setMusicVolume(racing = false)
+        } else {
+            sound.setMusicVolume(racing = true)
         }
         _currentScreen.value = screen
     }
@@ -190,18 +193,32 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _lastRaceSummary.value = null
         _currentScreen.value = AppScreen.PLAY
         simulation.startRun(spec, carState, env, mode)
-        sound.enabled = p.soundEnabled
+        sound.setSoundEnabled(p.soundEnabled)
+        sound.setMusicVolume(racing = true)
+        sound.startMusic()
         sound.startEngine()
     }
 
     fun resumeRace() {
         simulation.resume()
+        sound.setMusicVolume(racing = true)
         sound.startEngine()
     }
 
     fun pauseRace() {
         simulation.pause()
+        sound.setMusicVolume(racing = false)
         sound.updateEngine(0f, false)
+    }
+
+    fun onAppResume() {
+        sound.setSoundEnabled(profile.value.soundEnabled)
+        sound.setMusicVolume(racing = _currentScreen.value == AppScreen.PLAY && simulation.phase == com.example.engine.GamePhase.RUNNING)
+        sound.resumeMusic()
+    }
+
+    fun onAppPause() {
+        sound.pauseMusic()
     }
 
     fun cycleCamera() {
@@ -406,7 +423,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     override fun onCleared() {
         billingManager.release()
-        sound.stopEngine()
+        sound.release()
         super.onCleared()
     }
 }

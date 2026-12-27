@@ -162,6 +162,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        viewModel.onAppResume()
         accelerometer?.let { sensor ->
             sensorManager?.registerListener(this, sensor, SensorManager.SENSOR_DELAY_GAME)
         }
@@ -173,6 +174,7 @@ class MainActivity : ComponentActivity(), SensorEventListener {
         if (viewModel.currentScreen.value == AppScreen.PLAY) {
             viewModel.pauseRace()
         }
+        viewModel.onAppPause()
     }
 
     override fun onSensorChanged(event: SensorEvent) {

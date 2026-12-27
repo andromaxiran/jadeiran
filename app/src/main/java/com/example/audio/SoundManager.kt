@@ -1,8 +1,11 @@
 package com.example.audio
 
+import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import com.example.R
 import kotlin.concurrent.thread
 import kotlin.math.PI
 import kotlin.math.exp
@@ -10,12 +13,17 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Lightweight procedural audio synthesizer so the game has authentic engine hum,
- * horn, coin chimes, nitro swoosh, overtake feedback, and crash thud with zero missing raw assets.
+ * Combines lightweight procedural audio synthesis (engine hum, horn, coin chimes, nitro swoosh,
+ * overtake feedback, crash thud) with seamless rotating compressed Ogg Vorbis background music.
  */
-class SoundManager {
+class SoundManager(private val context: Context) {
     @Volatile
     var enabled: Boolean = true
+        set(value) {
+            if (field == value) return
+            field = value
+            onEnabledChanged(value)
+        }
 
     @Volatile
     private var engineRunning = false
@@ -28,6 +36,200 @@ class SoundManager {
 
     private var engineThread: Thread? = null
     private val sampleRate = 22050
+
+    private val musicTracks = intArrayOf(
+        R.raw.bgm_track_1,
+        R.raw.bgm_track_2,
+    )
+    private var musicPlayer: MediaPlayer? = null
+    private var currentTrackIndex = 0
+    private var musicWanted = false
+    private var musicPrepared = false
+    private var musicInForeground = true
+    private var musicRacingVolume = false
+
+    @Synchronized
+    fun setSoundEnabled(value: Boolean) {
+        enabled = value
+    }
+
+    @Synchronized
+    private fun onEnabledChanged(value: Boolean) {
+        if (!value) {
+            try {
+                if (musicPrepared && musicPlayer?.isPlaying == true) {
+                    musicPlayer?.pause()
+                }
+            } catch (_: Throwable) {
+            }
+        } else if (musicWanted && musicInForeground) {
+            ensureMusicPlaying()
+        }
+    }
+
+    @Synchronized
+    fun startMusic() {
+        musicWanted = true
+        musicInForeground = true
+        if (enabled) {
+            ensureMusicPlaying()
+        }
+    }
+
+    @Synchronized
+    fun resumeMusic() {
+        musicInForeground = true
+        if (musicWanted && enabled) {
+            ensureMusicPlaying()
+        } else if (!musicWanted && enabled) {
+            musicWanted = true
+            ensureMusicPlaying()
+        }
+    }
+
+    @Synchronized
+    fun pauseMusic() {
+        musicInForeground = false
+        try {
+            if (musicPrepared && musicPlayer?.isPlaying == true) {
+                musicPlayer?.pause()
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    @Synchronized
+    fun setMusicVolume(racing: Boolean) {
+        musicRacingVolume = racing
+        val vol = if (racing) 0.28f else 0.38f
+        try {
+            musicPlayer?.setVolume(vol, vol)
+        } catch (_: Throwable) {
+        }
+    }
+
+    @Synchronized
+    private fun ensureMusicPlaying() {
+        if (!enabled || !musicInForeground || musicTracks.isEmpty()) return
+        val existing = musicPlayer
+        if (existing != null) {
+            try {
+                if (musicPrepared) {
+                    val vol = if (musicRacingVolume) 0.28f else 0.38f
+                    existing.setVolume(vol, vol)
+                    if (!existing.isPlaying) {
+                        existing.start()
+                    }
+                    return
+                }
+            } catch (_: Throwable) {
+                releaseMusicPlayerLocked()
+            }
+        }
+        playTrackAtLocked(currentTrackIndex)
+    }
+
+    @Synchronized
+    private fun playTrackAtLocked(index: Int) {
+        releaseMusicPlayerLocked()
+        if (!enabled || !musicInForeground || musicTracks.isEmpty()) return
+        currentTrackIndex = ((index % musicTracks.size) + musicTracks.size) % musicTracks.size
+        val resId = musicTracks[currentTrackIndex]
+        val player = MediaPlayer()
+        try {
+            val afd = context.resources.openRawResourceFd(resId) ?: run {
+                player.release()
+                return
+            }
+            player.setAudioAttributes(
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_GAME)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                    .build()
+            )
+            afd.use {
+                player.setDataSource(it.fileDescriptor, it.startOffset, it.length)
+            }
+            val vol = if (musicRacingVolume) 0.28f else 0.38f
+            player.setVolume(vol, vol)
+            player.setOnPreparedListener { mp ->
+                synchronized(this@SoundManager) {
+                    if (musicPlayer !== mp) return@synchronized
+                    musicPrepared = true
+                    val v = if (musicRacingVolume) 0.28f else 0.38f
+                    try {
+                        mp.setVolume(v, v)
+                        if (enabled && musicInForeground && musicWanted) {
+                            mp.start()
+                        }
+                    } catch (_: Throwable) {
+                    }
+                }
+            }
+            player.setOnCompletionListener { mp ->
+                synchronized(this@SoundManager) {
+                    if (musicPlayer !== mp) return@synchronized
+                    if (enabled && musicInForeground && musicWanted) {
+                        playTrackAtLocked(currentTrackIndex + 1)
+                    } else {
+                        releaseMusicPlayerLocked()
+                    }
+                }
+            }
+            player.setOnErrorListener { mp, _, _ ->
+                synchronized(this@SoundManager) {
+                    if (musicPlayer === mp) {
+                        releaseMusicPlayerLocked()
+                    }
+                }
+                true
+            }
+            musicPlayer = player
+            musicPrepared = false
+            player.prepareAsync()
+        } catch (_: Throwable) {
+            try {
+                player.release()
+            } catch (_: Throwable) {
+            }
+            musicPlayer = null
+            musicPrepared = false
+        }
+    }
+
+    @Synchronized
+    private fun releaseMusicPlayerLocked() {
+        val mp = musicPlayer
+        musicPlayer = null
+        musicPrepared = false
+        if (mp != null) {
+            try {
+                mp.setOnPreparedListener(null)
+                mp.setOnCompletionListener(null)
+                mp.setOnErrorListener(null)
+                if (mp.isPlaying) {
+                    mp.stop()
+                }
+            } catch (_: Throwable) {
+            } finally {
+                try {
+                    mp.release()
+                } catch (_: Throwable) {
+                }
+            }
+        }
+    }
+
+    @Synchronized
+    fun stopMusic() {
+        musicWanted = false
+        releaseMusicPlayerLocked()
+    }
+
+    fun release() {
+        stopEngine()
+        stopMusic()
+    }
 
     fun startEngine() {
         if (engineRunning) return
