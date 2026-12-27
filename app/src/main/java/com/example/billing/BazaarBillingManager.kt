@@ -259,10 +259,10 @@ class BazaarBillingManager(
         private const val PLACEHOLDER_KEY = "YOUR_BAZAAR_RSA_PUBLIC_KEY"
 
         val COIN_PACKS = listOf(
-            CoinPack("coins_500", 500, "۵۰۰ سکه", "۲۹٬۰۰۰ تومان"),
-            CoinPack("coins_1500", 1500, "۱٬۵۰۰ سکه", "۶۹٬۰۰۰ تومان", badgeFa = "پرطرفدار"),
-            CoinPack("coins_4000", 4000, "۴٬۰۰۰ سکه", "۱۴۹٬۰۰۰ تومان", badgeFa = "پیشنهاد ویژه"),
-            CoinPack("coins_10000", 10000, "۱۰٬۰۰۰ سکه", "۲۹۹٬۰۰۰ تومان", badgeFa = "به‌صرفه‌ترین"),
+            CoinPack("coins_500", 500, "۵۰۰ سکه", "۵٬۸۰۰ تومان"),
+            CoinPack("coins_1500", 1500, "۱٬۵۰۰ سکه", "۱۳٬۸۰۰ تومان", badgeFa = "پرطرفدار"),
+            CoinPack("coins_4000", 4000, "۴٬۰۰۰ سکه", "۲۹٬۸۰۰ تومان", badgeFa = "پیشنهاد ویژه"),
+            CoinPack("coins_10000", 10000, "۱۰٬۰۰۰ سکه", "۵۹٬۸۰۰ تومان", badgeFa = "به‌صرفه‌ترین"),
         )
 
         private val PACK_BY_SKU = COIN_PACKS.associateBy { it.sku }
