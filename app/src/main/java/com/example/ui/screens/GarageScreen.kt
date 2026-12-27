@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -56,6 +57,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.CameraMode
@@ -440,81 +442,156 @@ fun GarageScreen(
                 Spacer(Modifier.height(10.dp))
 
                 // Bottom action button (Buy / Select / Race Now) + Coin Store shortcut
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Button(
-                        onClick = {
-                            if (carState.unlocked && isEquipped) {
-                                onPlayNow()
-                            } else {
-                                onBuyOrSelectCar(car.id)
-                            }
-                        },
-                        modifier = Modifier
-                            .weight(1.45f)
-                            .height(54.dp)
-                            .testTag("garage_primary_action_button"),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = when {
-                                !carState.unlocked -> SaffronGold
-                                isEquipped -> Firoozeh
-                                else -> Firoozeh
-                            },
-                            contentColor = AsphaltDeep,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = when {
-                                !carState.unlocked -> Icons.Rounded.Lock
-                                isEquipped -> Icons.Rounded.PlayArrow
-                                else -> Icons.Rounded.Check
-                            },
-                            contentDescription = null,
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = when {
-                                !carState.unlocked -> "خرید (${formatNumberFa(car.price)})"
-                                isEquipped -> "شروع مسابقه"
-                                else -> "انتخاب خودرو"
-                            },
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.ExtraBold,
-                            maxLines = 1,
-                        )
-                    }
-
-                    Surface(
-                        onClick = onOpenStore,
-                        modifier = Modifier
-                            .height(54.dp)
-                            .testTag("garage_buy_coins_button"),
-                        shape = RoundedCornerShape(16.dp),
-                        color = SaffronGold.copy(alpha = 0.14f),
-                        border = BorderStroke(1.5.dp, SaffronGold.copy(alpha = 0.75f)),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                    val stackActions = maxWidth < 330.dp
+                    if (stackActions) {
+                        Column(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.ShoppingBag,
-                                contentDescription = "خرید سکه",
-                                tint = SaffronGold,
-                                modifier = Modifier.size(20.dp),
-                            )
-                            Text(
-                                text = "خرید سکه",
-                                fontSize = 13.sp,
-                                fontWeight = FontWeight.ExtraBold,
-                                color = SaffronGold,
-                                maxLines = 1,
-                            )
+                            Button(
+                                onClick = {
+                                    if (carState.unlocked && isEquipped) onPlayNow() else onBuyOrSelectCar(car.id)
+                                },
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("garage_primary_action_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (!carState.unlocked) SaffronGold else Firoozeh,
+                                    contentColor = AsphaltDeep,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        !carState.unlocked -> Icons.Rounded.Lock
+                                        isEquipped -> Icons.Rounded.PlayArrow
+                                        else -> Icons.Rounded.Check
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    text = when {
+                                        !carState.unlocked -> "خرید (${formatNumberFa(car.price)})"
+                                        isEquipped -> "شروع مسابقه"
+                                        else -> "انتخاب خودرو"
+                                    },
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            Surface(
+                                onClick = onOpenStore,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("garage_buy_coins_button"),
+                                shape = RoundedCornerShape(14.dp),
+                                color = SaffronGold.copy(alpha = 0.14f),
+                                border = BorderStroke(1.5.dp, SaffronGold.copy(alpha = 0.75f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ShoppingBag,
+                                        contentDescription = "خرید سکه",
+                                        tint = SaffronGold,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = "خرید سکه",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = SaffronGold,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    } else {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Button(
+                                onClick = {
+                                    if (carState.unlocked && isEquipped) onPlayNow() else onBuyOrSelectCar(car.id)
+                                },
+                                modifier = Modifier
+                                    .weight(1.3f)
+                                    .height(52.dp)
+                                    .testTag("garage_primary_action_button"),
+                                shape = RoundedCornerShape(16.dp),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 0.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = if (!carState.unlocked) SaffronGold else Firoozeh,
+                                    contentColor = AsphaltDeep,
+                                ),
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        !carState.unlocked -> Icons.Rounded.Lock
+                                        isEquipped -> Icons.Rounded.PlayArrow
+                                        else -> Icons.Rounded.Check
+                                    },
+                                    contentDescription = null,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    text = when {
+                                        !carState.unlocked -> "خرید (${formatNumberFa(car.price)})"
+                                        isEquipped -> "شروع مسابقه"
+                                        else -> "انتخاب خودرو"
+                                    },
+                                    fontSize = 14.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+
+                            Surface(
+                                onClick = onOpenStore,
+                                modifier = Modifier
+                                    .height(52.dp)
+                                    .testTag("garage_buy_coins_button"),
+                                shape = RoundedCornerShape(16.dp),
+                                color = SaffronGold.copy(alpha = 0.14f),
+                                border = BorderStroke(1.5.dp, SaffronGold.copy(alpha = 0.75f)),
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(5.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ShoppingBag,
+                                        contentDescription = "خرید سکه",
+                                        tint = SaffronGold,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                    Text(
+                                        text = "خرید سکه",
+                                        fontSize = 13.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        color = SaffronGold,
+                                        maxLines = 1,
+                                        softWrap = false,
+                                    )
+                                }
+                            }
                         }
                     }
                 }
